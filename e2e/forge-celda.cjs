@@ -35,9 +35,10 @@ const WORK = {
   enfoque: "Proyecto jacaranda: la jefa de almacén decide cada tarde qué pedidos salen mañana, con el conteo por correo.",
   defensa: "Feature es código probado, plataforma es el servidor zempasuchil en marcha, resultado es menos segundas visitas.",
   herramientas: "Ninguna.",
+  modelo: "Cita del caso nopal",
   giro: "Con el cambio decide recepción en el momento; el riesgo nuevo es decidir con prisa, caso colibri.",
 };
-const MARCAS = { nota: "tlacuache", muro: "ajolote", insight: "quetzal", enfoque: "jacaranda", defensa: "zempasuchil", giro: "colibri" };
+const MARCAS = { nota: "tlacuache", muro: "ajolote", insight: "quetzal", enfoque: "jacaranda", modelo: "nopal", defensa: "zempasuchil", giro: "colibri" };
 const PREDICCION = "¿Quién mira hoy las citas";
 
 /** The rubric lines of the challenge in the bank of F0-01. */
@@ -483,8 +484,10 @@ async function ontology(browser) {
   const md = fs.readFileSync(path.join(WT, "content", "forge", "exercises", "p2-01.md"), "utf8").replace(/\r/g, "");
   const item = md.split(/^## /m).find((x) => x.includes("type: ontologia"));
   const referencia = item.split("### Referencia")[1].split("```json")[1].split("```")[0];
+  const borrador = JSON.parse(referencia);
+  borrador.objetos[0].nombre = WORK.modelo; // the learner's own word, to find it in the tutor prompt
   const p = await openContext(browser, []);
-  await p.context().addInitScript(([k, v]) => localStorage.setItem(k, v), [`arcanum_forge_ontologia:${cell.id}:reasignar-citas`, JSON.stringify(JSON.parse(referencia))]);
+  await p.context().addInitScript(([k, v]) => localStorage.setItem(k, v), [`arcanum_forge_ontologia:${cell.id}:reasignar-citas`, JSON.stringify(borrador)]);
   await enterWorld(p);
   await openCell(p, "p2", cell.code);
   const head = sheet(p).locator("[data-forge-entregable]");
@@ -492,8 +495,14 @@ async function ontology(browser) {
   assert.ok((await head.innerText()).includes(cell.ficha.mision), "no muestra la misión de la celda");
   await sheet(p).getByText("El caso a modelar").waitFor({ timeout: 60000 });
   await shot(p, "ontologia-01-entregable", head);
+  // before delivering, the model in the editor is all there is: the tutor has to read it
+  const sinEntregar = await askTutor(p);
+  assertIn(sinEntregar.prompt, ["modelo"], "tutor (borrador de ontologÃ­a)");
+  assert.ok(sinEntregar.answer.includes(MARCAS.modelo), "la respuesta del tutor no cita el modelo sin entregar");
   await sheet(p).getByRole("button", { name: "Entregar el modelo" }).click();
   const f = flow(p);
+  await f.getByLabel("Herramientas y ayuda utilizadas").waitFor();
+  assertIn((await askTutor(p)).prompt, ["modelo"], "tutor (modelo entregado)");
   await f.getByLabel("Herramientas y ayuda utilizadas").fill(WORK.herramientas);
   await f.getByLabel("Defensa").fill(WORK.defensa);
   await f.getByLabel("Independiente").check();

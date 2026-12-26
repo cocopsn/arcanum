@@ -4,7 +4,7 @@ import { FORGE_SPINE } from "@/lib/spines-forge";
 import { forgeCodeForCellId } from "@/forge/ids";
 import { loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute } from "@/forge/loaders";
 import { criterioCritico, CAPACIDAD, forgeCellProgress } from "@/forge/model/cell-progress";
-import { buildForgeWork, readDraft } from "@/forge/model/cell-work";
+import { buildForgeWork, readDraft, readOntologyDraft } from "@/forge/model/cell-work";
 import type { TutorWork } from "@/lib/tutor";
 
 // What the tutor of a Forge cell receives besides the generic context: the mission, how it is judged and every piece
@@ -22,7 +22,7 @@ export async function forgeTutorExtra(
   const rubrics = await loadForgeBankRubrics(code);
   const items = (bank?.items ?? []).filter((i) => !bank!.pendientes.includes(i.itemId));
   const progress = forgeCellProgress(readModel, events, cell, { tieneGiro: items.some((i) => i.type === "giro") });
-  const work = buildForgeWork(events, moduleId, items, readDraft(moduleId));
+  const work = buildForgeWork(events, moduleId, items, readDraft(moduleId), readOntologyDraft(moduleId, items));
   return {
     trabajo: {
       ...work,
