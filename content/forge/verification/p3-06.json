@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-06",
- "sha10": "dcdd44c151",
+ "sha10": "9d6a3eed7e",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "simular-automatizacion",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 54
+   "ms": 40
   }
  ],
  "resumen": {

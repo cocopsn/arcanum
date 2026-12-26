@@ -131,11 +131,11 @@ describe("offline-index · con los datos reales", () => {
     }
     expect(Object.keys(index.rutas)).toHaveLength(19);
   });
-  it("S1 pide Python y SQLite; los 128 libros y bancos publicados están en alguna ruta", () => {
+  it("S1 pide Python y SQLite; los 128 libros y 168 bancos publicados están en alguna ruta", () => {
     expect(index.rutas.s1!.sqlite, "la ruta S1 tiene ítems sql y el índice no pide SQLite").toBe(true);
     expect(index.rutas.s1!.python).toBe(true);
     const all = Object.values(index.rutas) as { libros: unknown[]; bancos: unknown[] }[];
     expect(all.reduce((n, r) => n + r.libros.length, 0)).toBe(128);
-    expect(all.reduce((n, r) => n + r.bancos.length, 0)).toBe(128);
+    expect(all.reduce((n, r) => n + r.bancos.length, 0)).toBe(168);
   });
 });

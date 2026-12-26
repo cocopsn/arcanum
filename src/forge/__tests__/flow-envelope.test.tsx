@@ -79,7 +79,8 @@ describe("ForgeMission — the gate envelope", () => {
     });
   }
 
-  const PROPS = { code: "P2-06", compuerta: "mision", flujo: "mision" } as const;
+  // P2-04 is a design cell (cellTipo): three fields. P2-06 above is a code cell: the 9 sections.
+  const PROPS = { code: "P2-04", compuerta: "mision", flujo: "mision" } as const;
   const TRES = ["Tu respuesta a la misión", "Tu defensa", "Ayuda que usaste"];
 
   it("a cell without code asks for three fields and no code section", async () => {

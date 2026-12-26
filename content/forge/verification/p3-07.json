@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-07",
- "sha10": "824edb9717",
+ "sha10": "5648b4e65e",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "tabla-dos-lados",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 52
+   "ms": 39
   }
  ],
  "resumen": {

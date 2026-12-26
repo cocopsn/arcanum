@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-04",
- "sha10": "24967b1132",
+ "sha10": "60eaa85b9f",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 64
+   "ms": 51
   },
   {
    "id": "a2-04-sql-vigente",
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 58
+   "ms": 48
   }
  ],
  "resumen": {

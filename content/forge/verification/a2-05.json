@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-05",
- "sha10": "7ee4fc6d1c",
+ "sha10": "373c0b0c06",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a2-05-code-base",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 51
+   "ms": 40
   },
   {
    "id": "a2-05-code-traspaso",
@@ -34,7 +34,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 53
+   "ms": 40
   }
  ],
  "resumen": {

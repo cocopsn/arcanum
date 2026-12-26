@@ -2,6 +2,8 @@ import { ENTREGA_KEYS, type ArcanumEvent, type EntregaKey } from "@/core/event";
 import { getSupabase } from "@/sync/client";
 import { FORGE_PATHS, forgePathCellCodes, type ForgePathSlug } from "@/forge/ids";
 import type { ForgeBankItem } from "@/forge/bank/registry";
+import { bankParts } from "@/forge/rigor/check";
+import { composeRubric } from "@/forge/rigor/rubric";
 import { buildForgeWork, mencionaClinica, NOTA_CLINICA, realEntrega } from "@/forge/model/cell-work";
 import type { ForgeCellData, ForgeRouteData } from "@/forge/route-data";
 import type { ForgeApoyo, ForgeScope, ForgeVerdictKind } from "@/forge/ai-port";
@@ -40,7 +42,7 @@ export interface ForgeJudgeContext {
   evidence: Record<string, unknown>;
 }
 
-export type ForgeContextError = "entrega-pendiente" | "giro-pendiente" | "apoyo-pendiente" | "retencion-desconocida";
+export type ForgeContextError = "entrega-pendiente" | "giro-pendiente" | "apoyo-pendiente" | "retencion-desconocida" | "rubrica-no-cabe";
 
 export interface BuildContextArgs {
   route: ForgeRouteData;
@@ -62,48 +64,47 @@ export interface BuildContextArgs {
   /** the items of the cell's bank (statements of the prediction and the giro, for the notebook) */
   bankItems?: ForgeBankItem[];
   /** the rubrics of the bank's mission and defence productions */
-  rubricas?: { mision: string[]; defensa: string[] } | null;
+  rubricas?: { mision: string[]; defensa: string[]; enunciado?: string } | null;
 }
 
-const RUBRIC_MAX = 12;
-const RUBRIC_CHARS = 400;
+/** The composed rubric (src/forge/rigor/rubric.ts): the cell's lines, the criteria of its type and every criterion of
+ *  the bank, whole. Null when something would be left out (an imported bank): the submission is refused. */
+function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] | null {
+  const items = bankParts(cell, a.bankItems ?? []);
+  const r = composeRubric(cell, { mision: a.rubricas?.mision ?? [], defensa: a.rubricas?.defensa ?? [], flujo: items.flujo, giro: items.giro });
+  return r.descartados.length ? null : r.lineas;
+}
 
-/** Whole criteria packed into entries of at most 400 characters (the Edge limit). Nothing is cut off: a single
- *  criterion longer than an entry continues, under the same label, in the next one. */
-function packCriteria(label: string, criteria: string[]): string[] {
-  const out: string[] = [];
-  let cur = "";
-  for (const c of criteria) {
-    const joined = cur ? `${cur} ${c}` : `${label}${c}`;
-    if (joined.length <= RUBRIC_CHARS) {
-      cur = joined;
+/** Earlier game day decisions listed one by one; older ones travel as counts, so unlimited attempts stay under the clip. */
+export const MAX_INTENTOS_LISTADOS = 100;
+type Artefacto = { type: unknown; phase: unknown; data: unknown };
+/** A game day sends EVERY decision (R5): the last one whole, the earlier ones by their ids, the oldest as counts. */
+function shortenEarlierDecisions(artefactos: Artefacto[]): Artefacto[] {
+  const esDecision = (x: { type: unknown; phase: unknown }) => x.type === "gameday" && x.phase === "decision";
+  const total = artefactos.filter(esDecision).length;
+  const sumar = total - 1 - MAX_INTENTOS_LISTADOS;
+  const resumen = { intentos: 0, causas: {} as Record<string, number>, acciones: {} as Record<string, number>, causaCorrecta: 0, conAccionPeligrosa: 0 };
+  const out: Artefacto[] = [];
+  let n = 0;
+  for (const x of artefactos) {
+    if (!esDecision(x) || ++n === total) {
+      out.push(x);
       continue;
     }
-    if (cur) out.push(cur);
-    cur = `${label}${c}`;
-    while (cur.length > RUBRIC_CHARS) {
-      const space = cur.lastIndexOf(" ", RUBRIC_CHARS);
-      const at = space > label.length ? space : RUBRIC_CHARS;
-      out.push(cur.slice(0, at));
-      cur = `${label}${cur.slice(at).trimStart()}`;
+    const d = (x.data ?? {}) as { intento?: unknown; ids?: { causa?: string; acciones?: string[] }; resultado?: Record<string, unknown> };
+    if (n > sumar) {
+      out.push(d.ids ? { ...x, data: { intento: d.intento, ids: d.ids, resultado: d.resultado } } : x);
+      continue;
     }
+    if (!resumen.intentos) out.push({ type: x.type, phase: "intentos_anteriores", data: resumen });
+    resumen.intentos++;
+    if (d.ids?.causa) resumen.causas[d.ids.causa] = (resumen.causas[d.ids.causa] ?? 0) + 1;
+    for (const a of d.ids?.acciones ?? []) resumen.acciones[a] = (resumen.acciones[a] ?? 0) + 1;
+    if (d.resultado?.causaCorrecta) resumen.causaCorrecta++;
+    if (d.resultado?.conAccionPeligrosa) resumen.conAccionPeligrosa++;
   }
-  if (cur) out.push(cur);
   return out;
 }
-
-/** The cell's own rubric (without the two generic lines of §05) plus what the bank teaches to judge. */
-function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] {
-  const base = (cell.gate?.rubrica ?? []).filter((r) => !/^(Para aprobar|Escala)/.test(r));
-  const giroItem = a.bankItems?.find((i) => i.type === "giro");
-  const giroRubric = (giroItem?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
-  const tail = [...packCriteria("Defensa: ", a.rubricas?.defensa ?? []), ...packCriteria("Giro: ", giroRubric)];
-  const head = [...base, ...(a.rubricas?.mision ?? [])];
-  // one entry per criterion when they all fit; otherwise the mission's are packed too
-  const fits = head.length + tail.length <= RUBRIC_MAX && head.every((r) => r.length <= RUBRIC_CHARS);
-  return [...(fits ? head : packCriteria("", head)), ...tail].slice(0, RUBRIC_MAX);
-}
-
 function isApoyo(x: unknown): x is ForgeApoyo {
   return x === "independiente" || x === "con_apoyo";
 }
@@ -207,12 +208,14 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
   }
   if (a.artefactoEventIds && a.artefactoEventIds.length) {
     const wanted = new Set(a.artefactoEventIds);
-    evidence.artefactos = a.events
-      .filter((e) => wanted.has(e.id) && e.type === "evidence.recorded" && e.module_id === a.cell.id)
-      .map((e) => {
-        const p = e.payload as Record<string, unknown>;
-        return { type: p.type, phase: p.phase, data: p.data };
-      });
+    evidence.artefactos = shortenEarlierDecisions(
+      a.events
+        .filter((e) => wanted.has(e.id) && e.type === "evidence.recorded" && e.module_id === a.cell.id)
+        .map((e) => {
+          const p = e.payload as Record<string, unknown>;
+          return { type: p.type, phase: p.phase, data: p.data };
+        }),
+    );
   }
   if (a.retencionItemId) {
     if (!a.retencion) return { error: "retencion-desconocida" };
@@ -224,17 +227,19 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
     };
   } else if (a.respuesta) evidence.respuesta = a.respuesta;
   if (a.local !== undefined) evidence.local = a.local;
+  const rubric = judgeRubric(a.cell, a);
+  if (!rubric) return { error: "rubrica-no-cabe" };
   const critical = a.cell.criticas.map((k) => ({ id: k.id.slice(0, 64), texto: k.texto.slice(0, 300) }));
   if (a.cell.requireEnglish) critical.push({ id: "ingles", texto: "La defensa se presenta en inglés con claridad, precisión y escucha" });
   const ctx: ForgeJudgeContext = {
     kind: a.kind,
     cell: { code: a.cell.code, title: a.cell.title.slice(0, 200), ruta: a.route.name.slice(0, 200) },
     mission: {
-      mision: a.cell.ficha.mision.slice(0, 4000),
+      mision: [a.cell.ficha.mision, a.rubricas?.enunciado ? `Entregable:\n${a.rubricas.enunciado}` : ""].filter(Boolean).join("\n\n").slice(0, 4000),
       defensa: a.cell.ficha.defensa.slice(0, 4000),
       ...(a.cell.ficha.transferencia ? { transferencia: a.cell.ficha.transferencia.slice(0, 4000) } : {}),
     },
-    rubric: judgeRubric(a.cell, a),
+    rubric,
     essential: a.cell.capacidades.slice(0, 8),
     critical: critical.slice(0, 12),
     scope: a.scope,

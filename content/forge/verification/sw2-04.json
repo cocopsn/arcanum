@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW2-04",
- "sha10": "59e8e7c31b",
+ "sha10": "fa4416e6dd",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "codigo-en-ciclo",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 80
+   "ms": 41
   }
  ],
  "resumen": {

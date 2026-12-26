@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SD-11",
- "sha10": "cd466325ba",
+ "sha10": "60c8309da3",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",

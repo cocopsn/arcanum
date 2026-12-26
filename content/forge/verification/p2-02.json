@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P2-02",
- "sha10": "e4f65e44ed",
+ "sha10": "ccfca2dfe9",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 1
   },
   {
    "id": "agrupar-identidades",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 56
+   "ms": 40
   }
  ],
  "resumen": {

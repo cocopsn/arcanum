@@ -4,6 +4,9 @@
 import { useState, type ReactNode } from "react";
 import type { EntregaKey } from "@/core/event";
 import { CAPACIDAD, criterioCritico } from "@/forge/model/cell-progress";
+import type { Exercise } from "@/lib/exercise";
+import { bankParts } from "@/forge/rigor/check";
+import { composeRubric } from "@/forge/rigor/rubric";
 import type { ForgeCellData } from "@/forge/route-data";
 
 export const CAMPO = "block w-full min-h-24 border border-[var(--forge-control)] bg-transparent p-2 text-[14px] leading-snug text-text";
@@ -29,11 +32,29 @@ export const AYUDA: Record<EntregaKey, string> = {
   defensa: "Defiende tu respuesta.",
 };
 
+/** «Cómo se juzga»: the composed rubric the judge receives, without the lines the header already lists (capabilities and
+ *  critical conditions) and without what is reserved (CA-40): the rubric of the flow's item waits for its artifact and the
+ *  one of the giro for the delivery. */
+export function criteriosVisibles(
+  cell: ForgeCellData,
+  rubricas: { mision: string[]; defensa: string[] } | null | undefined,
+  items: readonly Exercise[],
+  visto: { artefacto?: boolean; entregada?: boolean } = {},
+): string[] {
+  const banco = bankParts(cell, items);
+  const gate = (cell.gate?.rubrica ?? []).filter((r) => !/≥ 3:|\(condición crítica\)/.test(r));
+  return composeRubric(
+    { code: cell.code, flujo: cell.flujo, gate: { pregunta: "", rubrica: gate } },
+    { mision: rubricas?.mision ?? [], defensa: rubricas?.defensa ?? [], flujo: visto.artefacto ? banco.flujo : [], giro: visto.entregada ? banco.giro : [] },
+  ).lineas;
+}
+
 /** The top of a cell: the one deliverable, where it goes, how it is judged and what opens when it is approved. */
-export function Entregable({ cell, donde, rubrica, siguientes, children }: { cell: ForgeCellData; donde: string; rubrica: string[]; siguientes: string[]; children?: ReactNode }) {
+export function Entregable({ cell, enunciado, donde, rubrica, siguientes, children }: { cell: ForgeCellData; enunciado?: string; donde: string; rubrica: string[]; siguientes: string[]; children?: ReactNode }) {
   return (
     <header className="space-y-1 border border-[var(--forge-control)] p-3 text-[13px] leading-snug" data-forge-entregable="">
       <p className="text-[15px]"><span className="forge-label text-[12px]">Tu entregable: </span>{cell.ficha.mision}</p>
+      {enunciado && <p className="whitespace-pre-wrap break-words" data-forge-enunciado="">{enunciado}</p>}
       <p><span className="forge-label text-[12px]">Dónde: </span>{donde}</p>
       {children}
       <div>

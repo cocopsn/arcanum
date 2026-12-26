@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-07",
- "sha10": "f55c51968d",
+ "sha10": "9242905f88",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,7 +13,7 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 25
   },
   {
    "id": "a1-07-contra-corto",
@@ -27,14 +27,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 20
   },
   {
    "id": "a1-07-code-dijkstra",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 51
+   "ms": 356
   },
   {
    "id": "a1-07-mut-greedy",

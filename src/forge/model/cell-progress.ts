@@ -36,9 +36,10 @@ export interface ForgeProgress {
   giroRespuesta: string | null;
 }
 
-/** Flows with a working screen; the rest are stubs (proyecto, entrevista, expediente, gameday, diagnostico). */
+/** Flows with a working screen. */
+const CON_PANTALLA: ReadonlySet<ForgeCellData["flujo"]> = new Set(["mision", "ontologia", "proyecto", "entrevista", "expediente", "gameday", "diagnostico"]);
 export function hasForgeFlow(flujo: ForgeCellData["flujo"]): boolean {
-  return flujo === "mision" || flujo === "ontologia";
+  return CON_PANTALLA.has(flujo);
 }
 
 export function criterioCritico(cell: ForgeCellData, id: string): string {

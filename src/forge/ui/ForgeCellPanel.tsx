@@ -292,7 +292,7 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
         <details className="border border-[rgba(255,255,255,0.12)] p-3" data-forge-evaluations={code}>
           <summary className="min-h-11 cursor-pointer text-[13px] text-text">Práctica opcional</summary>
           <p className="text-[12px] text-text-muted">No cuenta para dominar la celda.</p>
-          <ForgeEvaluations code={code} cellId={moduleId} readModel={readModel} sinCalentamiento={flujo && cell.flujo === "mision"} />
+          <ForgeEvaluations code={code} cellId={moduleId} readModel={readModel} sinCalentamiento={flujo && (cell.flujo === "mision" || cell.flujo === "proyecto")} />
         </details>
       )}
 

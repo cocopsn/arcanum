@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW2-02",
- "sha10": "e7b42eae7e",
+ "sha10": "862f340b4d",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,7 +13,7 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "codigo-clasificar-trabajos",

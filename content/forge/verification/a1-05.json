@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-05",
- "sha10": "42396e28e3",
+ "sha10": "6f36b2d682",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,21 +13,21 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 4
+   "ms": 2
   },
   {
    "id": "a1-05-code-topk",
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 5
+   "ms": 2
   },
   {
    "id": "a1-05-code-topk",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 56
+   "ms": 46
   }
  ],
  "resumen": {

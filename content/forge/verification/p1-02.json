@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P1-02",
- "sha10": "5d70833d17",
+ "sha10": "fc7a331834",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,28 +13,28 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "diagnostico-join",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 48
+   "ms": 46
   },
   {
    "id": "resumen-medico",
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 80
+   "ms": 63
   },
   {
    "id": "forense-citas",
    "tipo": "forense",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 70
+   "ms": 52
   }
  ],
  "resumen": {

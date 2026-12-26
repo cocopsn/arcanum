@@ -10,9 +10,10 @@ import { ensureForgeBank, loadForgeBankItems, loadForgeBankRubrics, type ForgeBa
 import { forgeCellProgress } from "@/forge/model/cell-progress";
 import { mencionaClinica, NO_APLICA, NOTA_CLINICA, readDraft, realEntrega, writeDraft } from "@/forge/model/cell-work";
 import { missionConfigError, type FlowProps } from "@/forge/ui/flow-contract";
+import { cellTipo } from "@/forge/rigor/tipo";
 import PrediccionRunner from "@/forge/ui/exercises/PrediccionRunner";
 import { VerdictPanel } from "@/forge/ui/VerdictPanel";
-import { Atorado, AYUDA, BOTON, BOTON_PRINCIPAL, CAMPO, Entregable, ETIQUETAS_SIN_CODIGO, Paso } from "@/forge/ui/flows/mision-steps";
+import { Atorado, AYUDA, BOTON, BOTON_PRINCIPAL, CAMPO, criteriosVisibles, Entregable, ETIQUETAS_SIN_CODIGO, Paso } from "@/forge/ui/flows/mision-steps";
 import { getForgeRuntime, useActions } from "@/ui/use-actions";
 
 // ForgeMission (design §8.3, §9.5): the ONLY component that asks for a gate verdict, in this fixed order:
@@ -109,8 +110,9 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
   const usable = typeof bank === "object" ? bank.items.filter((i) => !bank.pendientes.includes(i.itemId)) : [];
   const giro = usable.find((i) => i.type === "giro") ?? null;
   const prediccion = usable.find((i): i is ForgeItemOf<"prediccion"> => i.type === "prediccion") ?? null;
-  // without the bank it is unknown whether the cell is a code cell: all the sections are asked
-  const codigo = bank === "sin-banco" || (typeof bank === "object" && !!bank.rubricas?.codigo);
+  // the 9 sections are for the cells that deliver code or a lab run, decided by the cell's type and not by its practice items
+  const tipo = cell ? cellTipo(cell) : null;
+  const codigo = tipo === "codigo" || tipo === "laboratorio";
   const progress = useMemo(
     () => (cell && events ? forgeCellProgress(readModel, events, cell, { tieneGiro: !!giro, motivos }) : null),
     [cell, events, readModel, giro, motivos],
@@ -253,7 +255,13 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
   return (
     <section data-forge-flow="mision" data-cell={cellCode} data-mode={mode} data-paso={progress.paso} aria-label={`Entrega de ${cellCode}`} className="space-y-3 text-text">
       {mode === "completo" ? (
-        <Entregable cell={cell} donde={`aquí, en el paso ${prediccion ? 2 : 1}.`} rubrica={typeof bank === "object" ? (bank.rubricas?.mision ?? []) : []} siguientes={progress.siguientes} />
+        <Entregable
+          cell={cell}
+          enunciado={typeof bank === "object" ? bank.rubricas?.enunciado : undefined}
+          donde={`aquí, en el paso ${prediccion ? 2 : 1}.`}
+          rubrica={typeof bank === "object" ? criteriosVisibles(cell, bank.rubricas, usable, { entregada: !!progress.entrega }) : []}
+          siguientes={progress.siguientes}
+        />
       ) : (
         <p className="forge-label text-[12px]">↳ {cellCode} · Entrega del artefacto</p>
       )}

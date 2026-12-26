@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P1-04",
- "sha10": "96be00064b",
+ "sha10": "e448da0fd2",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,7 +20,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 56
+   "ms": 41
   },
   {
    "id": "contraejemplo-llegada",

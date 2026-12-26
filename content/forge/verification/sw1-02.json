@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW1-02",
- "sha10": "14f898c1d3",
+ "sha10": "69ce96a106",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,14 +20,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "codigo-abstraer-deque",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 50
+   "ms": 42
   }
  ],
  "resumen": {

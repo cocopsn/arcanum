@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P1-06",
- "sha10": "277cfa3ac3",
+ "sha10": "c086c46211",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "atribuir-latencia",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 47
+   "ms": 41
   }
  ],
  "resumen": {

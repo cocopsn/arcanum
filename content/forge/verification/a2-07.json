@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-07",
- "sha10": "c3d0e591ca",
+ "sha10": "fd132b8243",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,21 +20,21 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 49
+   "ms": 42
   },
   {
    "id": "a2-07-code-balanceado",
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a2-07-code-balanceado",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 46
+   "ms": 38
   }
  ],
  "resumen": {

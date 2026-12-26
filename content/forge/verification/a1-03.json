@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-03",
- "sha10": "990e12eb71",
+ "sha10": "c53094efcd",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,35 +13,35 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
+   "ms": 2
+  },
+  {
+   "id": "a1-03-code-siguiente-mayor",
+   "tipo": "code",
+   "lenguaje": "javascript",
+   "resultado": "paso",
+   "ms": 2
+  },
+  {
+   "id": "a1-03-code-siguiente-mayor",
+   "tipo": "code",
+   "lenguaje": "python",
+   "resultado": "paso",
+   "ms": 50
+  },
+  {
+   "id": "a1-03-ret-minimo",
+   "tipo": "retencion",
+   "lenguaje": "javascript",
+   "resultado": "paso",
    "ms": 3
   },
   {
-   "id": "a1-03-code-siguiente-mayor",
-   "tipo": "code",
-   "lenguaje": "javascript",
-   "resultado": "paso",
-   "ms": 2
-  },
-  {
-   "id": "a1-03-code-siguiente-mayor",
-   "tipo": "code",
-   "lenguaje": "python",
-   "resultado": "paso",
-   "ms": 49
-  },
-  {
-   "id": "a1-03-ret-minimo",
-   "tipo": "retencion",
-   "lenguaje": "javascript",
-   "resultado": "paso",
-   "ms": 2
-  },
-  {
    "id": "a1-03-ret-minimo",
    "tipo": "retencion",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 46
+   "ms": 48
   }
  ],
  "resumen": {

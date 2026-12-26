@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-08",
- "sha10": "9ca3160eb9",
+ "sha10": "8d0a2b3d34",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,7 +13,7 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a1-08-code-monedas",
@@ -27,21 +27,21 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 64
+   "ms": 43
   },
   {
    "id": "a1-08-ret-formas",
    "tipo": "retencion",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 4
+   "ms": 3
   },
   {
    "id": "a1-08-ret-formas",
    "tipo": "retencion",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 69
+   "ms": 38
   }
  ],
  "resumen": {

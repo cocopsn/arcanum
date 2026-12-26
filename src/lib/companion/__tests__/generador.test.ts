@@ -1,6 +1,6 @@
 // Generador del índice del compañero (design §8.1-§8.7; CA-13, CA-14, CA-15; §23.2 (e)(i), §23.3). Importa
 // scripts/companion/build-index.mjs como books-publish.test.ts importa su script, y lo compara con los parsers de la
-// app sobre todo el contenido del repo: 174 libros, 167 bancos y 168 celdas.
+// app sobre todo el contenido del repo: 174 libros, 207 bancos y 168 celdas.
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -66,9 +66,9 @@ beforeAll(() => {
 });
 
 describe("contenido del repo (lo que la paridad recorre)", () => {
-  it("174 libros, 167 bancos y 168 celdas", () => {
+  it("174 libros, 207 bancos y 168 celdas", () => {
     expect(LIBROS).toHaveLength(174);
-    expect(BANCOS).toHaveLength(167);
+    expect(BANCOS).toHaveLength(207);
     const codigos = readdirSync(path.join(ROOT, "src/forge/data/routes"))
       .filter((f) => f.endsWith(".json"))
       .flatMap((f) => (JSON.parse(leer(`src/forge/data/routes/${f}`)) as { cells: { code: string }[] }).cells.map((c) => c.code));
@@ -255,12 +255,12 @@ describe("exclusiones (§8.2, CA-13, §23.2 (e)(i))", () => {
     expect(primera).toBeNull();
   });
 
-  it("ninguna fuente del índice es pilots.json y los 145 giro y retencion quedan fuera", () => {
+  it("ninguna fuente del índice es pilots.json y los 161 giro y retencion quedan fuera", () => {
     const fuentes = repoIdx.flatMap((p) => p.s.map((s) => s[0] ?? ""));
     const piloto = fuentes.find((f) => f.includes("pilots.json"));
     expect(piloto ? `un texto reservado entró al índice: ${piloto}` : null).toBeNull();
     const motivos = repo.excluidos.map((e: { motivo: string }) => e.motivo);
-    expect(motivos.filter((m: string) => m === "giro").length + motivos.filter((m: string) => m === "retencion").length).toBe(145);
+    expect(motivos.filter((m: string) => m === "giro").length + motivos.filter((m: string) => m === "retencion").length).toBe(161);
   });
 
   it("reservado.json trae los 11 de 11 5-gramas de los tres hechos ocultos de F1-03 y ningún texto en claro", () => {

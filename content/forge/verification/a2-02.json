@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-02",
- "sha10": "ee336b9793",
+ "sha10": "9e7ceb4c30",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,7 +20,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 49
+   "ms": 52
   },
   {
    "id": "a2-02-code-duplicado",
@@ -34,7 +34,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 46
+   "ms": 41
   },
   {
    "id": "a2-02-ret-sin-repetir",
@@ -48,7 +48,7 @@
    "tipo": "retencion",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 46
+   "ms": 39
   }
  ],
  "resumen": {

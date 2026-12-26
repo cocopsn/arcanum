@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P4-02",
- "sha10": "9846973e7e",
+ "sha10": "f5bc2949b8",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 4
+   "ms": 2
   },
   {
    "id": "validar-salida",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 71
+   "ms": 44
   }
  ],
  "resumen": {
