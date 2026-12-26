@@ -1,12 +1,5 @@
 {
-  "S2-01": ["mision<5","defensa<3","entregable<200"],
-  "S2-02": ["mision<5","defensa<3","entregable<200"],
-  "S2-03": ["mision<5","defensa<3","entregable<200"],
-  "S2-04": ["mision<5","defensa<3","entregable<200"],
-  "S2-05": ["mision<5","defensa<3","entregable<200"],
-  "S2-06": ["mision<5","defensa<3","entregable<200"],
-  "S2-07": ["mision<5","defensa<3","entregable<200"],
-  "S2-08": ["mision<5","defensa<3","entregable<200","flujo-stub"],
+  "S2-08": ["flujo-stub"],
   "P1-01": ["mision<5","defensa<3","entregable<200"],
   "P1-02": ["mision<5","defensa<3","entregable<200"],
   "P1-03": ["mision<5","defensa<3","entregable<200"],
