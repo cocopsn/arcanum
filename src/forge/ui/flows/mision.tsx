@@ -391,10 +391,10 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
         </Paso>
       )}
 
-      <Paso n={++n} titulo="Veredicto" estado={retoRespondido || dominada ? "abierto" : "cerrado"}>
-        {(retoRespondido || dominada) && (
+      <Paso n={++n} titulo="Veredicto" estado={retoRespondido || dominada || gateVigente ? "abierto" : "cerrado"}>
+        {(retoRespondido || dominada || gateVigente) && (
           <div className="space-y-2 text-[13px]">
-            {bank === "sin-banco" ? (
+            {!retoRespondido ? null : bank === "sin-banco" ? (
               <p role="status">✕ {MOTIVO_SIN_BANCO}. Tu entrega quedó en el log; el veredicto se pide con el banco en el dispositivo.</p>
             ) : !bankReady ? (
               <p role="status">Cargando el banco de la celda…</p>
@@ -415,19 +415,22 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
                 </button>
               </>
             ) : null}
-            {onTutor && !dominada && <button type="button" className={BOTON} onClick={onTutor}>Pedir retro al tutor antes</button>}
+            {result && progress.paso !== "en-cola" && !gateVigente && <p role="status">{resultText(result)}</p>}
+            <VerdictPanel cell={cell} gate={gateVigente} />
+            <VerdictPanel cell={cell} gate={nativeGate} nativa />
+            {progress.paso === "reprobado" && !rehacer && (
+              <button type="button" className={BOTON_PRINCIPAL} onClick={() => { setRehacer(true); setResult(null); }}>
+                Corregir y volver a entregar
+              </button>
+            )}
+            {onTutor && !dominada && (
+              <button type="button" className={BOTON} onClick={onTutor}>
+                {gateVigente ? "Pedir retro al tutor" : "Pedir retro al tutor antes"}
+              </button>
+            )}
           </div>
         )}
       </Paso>
-
-      {result && progress.paso !== "en-cola" && !gateVigente && <p role="status" className="text-[13px]">{resultText(result)}</p>}
-      <VerdictPanel cell={cell} gate={gateVigente} />
-      <VerdictPanel cell={cell} gate={nativeGate} nativa />
-      {progress.paso === "reprobado" && !rehacer && (
-        <button type="button" className={BOTON_PRINCIPAL} onClick={() => { setRehacer(true); setResult(null); }}>
-          Corregir y volver a entregar
-        </button>
-      )}
 
       {progress.falta.length > 0 && (
         <div data-forge-falta="" className="text-[13px]">
