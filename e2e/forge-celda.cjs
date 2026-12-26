@@ -40,6 +40,15 @@ const WORK = {
 const MARCAS = { nota: "tlacuache", muro: "ajolote", insight: "quetzal", enfoque: "jacaranda", defensa: "zempasuchil", giro: "colibri" };
 const PREDICCION = "¿Quién mira hoy las citas";
 
+/** The rubric lines of the challenge in the bank of F0-01. */
+function giroRubric() {
+  const md = fs.readFileSync(path.join(WT, "content", "forge", "exercises", "f0-01.md"), "utf8").replace(/\r/g, "");
+  const rubric = md.split(/^## /m).find((x) => x.includes("type: giro")).split("### Rúbrica")[1];
+  const lines = rubric.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim());
+  assert.ok(lines.length >= 3, "no se leyó la rúbrica del reto");
+  return lines;
+}
+
 // ── the Edge Function of this repo, in Node ────────────────────────────────────────────────────────────────
 const calls = []; // { action, prompt, reply }
 let edge;
@@ -311,6 +320,8 @@ async function full(browser) {
   await wait(p, 4000); // the automatic queue drain had its chance to judge it twice
   assert.equal(judged().length, 1, "un clic en «Pedir veredicto» debe llamar una vez al evaluador");
   assertIn(judged()[0].prompt, ["prediccion", "nota", "muro", "insight", "enfoque", "defensa", "giro"], "evaluador");
+  // the challenge rubric arrives whole (it was once cut at 400 characters)
+  for (const linea of giroRubric()) assert.ok(judged()[0].prompt.includes(JSON.stringify(linea).slice(1, -1)), `el evaluador no recibió entero el criterio del reto: ${linea}`);
   const verdict = await text(flow(p));
   for (const s of ["✕ No aprobado", "Producto: 1 de 4", "Producto 1 de 4, se pide 3", "Falta la contramétrica.", `«${MARCAS.enfoque}»`]) assert.ok(verdict.includes(s), `el veredicto no muestra: ${s}`);
   await shot(p, `${MODE}-10-reprobado`, flow(p).locator("[data-forge-verdict]"));
