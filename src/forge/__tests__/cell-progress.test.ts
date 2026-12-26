@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
 import { ENTREGA_KEYS, makeEvent, type ArcanumEvent, type Json } from "@/core/event";
 import { FORGE_GOAL_ID } from "@/core/forge-verdict";
 import { project } from "@/core/projector";
@@ -82,12 +83,13 @@ describe("forgeCellProgress", () => {
   });
 
   it("every one of the 168 cells answers, and a cell not dominated always says what is missing", async () => {
-    const files = import.meta.glob<{ default: ForgeRouteData }>("../data/routes/*.json", { eager: true });
+    const dir = "src/forge/data/routes";
+    const files = readdirSync(dir).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as ForgeRouteData);
     const events = [...SEED_EVENTS];
     const rm = project(events);
     let n = 0;
-    for (const f of Object.values(files)) {
-      for (const cell of f.default.cells) {
+    for (const f of files) {
+      for (const cell of f.cells) {
         n++;
         const p = forgeCellProgress(rm, events, cell, { tieneGiro: true });
         expect(p.falta.length, cell.code).toBeGreaterThan(0);
