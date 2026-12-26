@@ -13,6 +13,7 @@ const MAX_ENTRY = 6_000;
 const MAX_NOTE = 1_500;
 const MAX_MODEL = 12_000;
 const MAX_LIST = 10;
+const ARTEFACTOS = new Set(["expediente", "entrevista", "gameday", "diagnostico"]);
 export const MAX_WORK = 30_000;
 
 /** Shown with a giro that speaks of a clinic: the learner's own project need not be one (the judge gets it too). */
@@ -22,6 +23,8 @@ export const mencionaClinica = (s: string) => /cl[ií]nica/i.test(s);
 export interface ForgeDraft {
   entrega?: Partial<Record<EntregaKey, string>>;
   giro?: string;
+  /** unsent fields of an artifact flow (expediente, entrevista, gameday, diagnostico) */
+  artefacto?: Record<string, string>;
 }
 
 const draftKey = (cellId: string) => `arcanum.forge.borrador.${cellId}`;
@@ -39,9 +42,11 @@ export function readDraft(cellId: string): ForgeDraft {
 
 export function writeDraft(cellId: string, draft: ForgeDraft): void {
   try {
-    const empty = !Object.values(draft.entrega ?? {}).some((v) => v?.trim()) && !draft.giro?.trim();
-    if (empty) globalThis.localStorage?.removeItem(draftKey(cellId));
-    else globalThis.localStorage?.setItem(draftKey(cellId), JSON.stringify(draft));
+    // the mission form and the artifact flow share the key: whoever does not send `artefacto` keeps it
+    const artefacto = draft.artefacto ?? readDraft(cellId).artefacto;
+    const hay = (o?: object) => Object.values(o ?? {}).some((v) => typeof v === "string" && v.trim());
+    if (!hay(draft.entrega) && !draft.giro?.trim() && !hay(artefacto)) globalThis.localStorage?.removeItem(draftKey(cellId));
+    else globalThis.localStorage?.setItem(draftKey(cellId), JSON.stringify({ ...draft, ...(hay(artefacto) ? { artefacto } : { artefacto: undefined }) }));
   } catch {
     /* storage full or blocked: the draft simply is not kept */
   }
@@ -138,7 +143,9 @@ export function buildForgeWork(events: ArcanumEvent[], cellId: string, bankItems
         // what the learner answered; the ontology model travels once, in `modelo`
         const { modelo: entregado, modeloSha10: _sha, ...respuesta } = d;
         if (p.type === "ontologia" && p.phase === "modelo" && entregado) modelo = JSON.stringify(entregado);
-        work.practica.push({ item: str(p.itemId), tipo: str(p.type), resultado: str(p.outcome), ...(Object.keys(respuesta).length ? { respuesta: cut(JSON.stringify(respuesta), MAX_NOTE) } : {}) });
+        // the artifact of a flow is the learner's main work in the cell: it travels as long as a delivery section
+        const max = ARTEFACTOS.has(str(p.type)) && p.phase !== "turno" ? MAX_ENTRY : MAX_NOTE;
+        work.practica.push({ item: str(p.itemId), tipo: str(p.type), resultado: str(p.outcome), ...(Object.keys(respuesta).length ? { respuesta: cut(JSON.stringify(respuesta), max) } : {}) });
       }
     }
   }
@@ -158,7 +165,10 @@ export function buildForgeWork(events: ArcanumEvent[], cellId: string, bankItems
       else entrega[k] = cut(entrega[k]!, MAX_ENTRY);
     }
     const giro = borrador?.giro?.trim() && borrador.giro !== work.giro?.respuesta ? cut(borrador.giro, MAX_ENTRY) : undefined;
-    if (Object.keys(entrega).length || giro || sinEnviar) work.borradorSinEnviar = { ...(Object.keys(entrega).length ? { entrega } : {}), ...(giro ? { giro } : {}), ...(sinEnviar ? { modelo: sinEnviar } : {}) };
+    const artefacto = Object.fromEntries(Object.entries(borrador?.artefacto ?? {}).filter(([, v]) => v?.trim()).map(([k, v]) => [k, cut(v, MAX_ENTRY)]));
+    const hayArtefacto = Object.keys(artefacto).length > 0;
+    if (Object.keys(entrega).length || giro || sinEnviar || hayArtefacto)
+      work.borradorSinEnviar = { ...(Object.keys(entrega).length ? { entrega } : {}), ...(giro ? { giro } : {}), ...(sinEnviar ? { modelo: sinEnviar } : {}), ...(hayArtefacto ? { artefacto } : {}) };
   }
   return fit(work);
 }
@@ -169,7 +179,7 @@ function fit(w: ForgeWork): ForgeWork {
   for (const list of [w.practica, w.insights, w.muros, w.notas] as unknown[][]) {
     while (size() > MAX_WORK && list.length > 1) list.shift();
   }
-  const groups = [w.borradorSinEnviar?.entrega, w.entrega, w.borradorSinEnviar, w].filter(Boolean) as Record<string, unknown>[];
+  const groups = [w.borradorSinEnviar?.entrega, w.borradorSinEnviar?.artefacto, w.entrega, w.borradorSinEnviar, w].filter(Boolean) as Record<string, unknown>[];
   for (const g of groups) {
     while (size() > MAX_WORK) {
       const longest = Object.entries(g).filter((e): e is [string, string] => typeof e[1] === "string").sort((a, b) => b[1].length - a[1].length)[0];

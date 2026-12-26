@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useArcanum, useArcanumStore } from "@/app/providers";
-import { ensureForgeBank, loadForgeBankItems, loadForgeBankRubrics } from "@/forge/loaders";
+import { ensureForgeBank, loadForgeBankItems, loadForgeBankRubrics, type ForgeBankRubrics } from "@/forge/loaders";
+import type { ForgeBankItem } from "@/forge/bank/registry";
 import { forgeSiguientes } from "@/forge/model/cell-progress";
 import { closingMount, PENDING_TEXT, type FlowProps } from "@/forge/ui/flow-contract";
 import { OntologyEditor, type OntologyItem } from "@/forge/ui/OntologyEditor";
-import { Entregable } from "@/forge/ui/flows/mision-steps";
+import { criteriosVisibles, Entregable } from "@/forge/ui/flows/mision-steps";
 import { FLOWS } from "./registry";
 
 // ONTOLOGY FORGE, the `ontologia` flow of P2-01, P2-02, P2-03, P2-05 and P2-08 (design §9.3 l, §9.5). The learner models
@@ -23,7 +24,7 @@ export default function OntologyForge(props: FlowProps) {
   const cell = route.cells.find((c) => c.code === cellCode) ?? null;
   const [load, setLoad] = useState<Load>({ estado: "cargando" });
   const [mission, setMission] = useState<string | null>(null);
-  const [rubrica, setRubrica] = useState<string[]>([]);
+  const [banco, setBanco] = useState<{ rubricas: ForgeBankRubrics | null; items: ForgeBankItem[] }>({ rubricas: null, items: [] });
   // null until the log is read: was the mission of this cell already delivered?
   const [entregada, setEntregada] = useState<boolean | null>(null);
   const store = useArcanumStore();
@@ -50,7 +51,7 @@ export default function OntologyForge(props: FlowProps) {
       if (!r) return setLoad({ estado: "sin-banco" });
       const rubricas = await loadForgeBankRubrics(cellCode);
       if (!alive) return;
-      setRubrica(rubricas?.mision ?? []);
+      setBanco({ rubricas, items: r.items });
       const item = r.items.find((i): i is OntologyItem => i.type === "ontologia");
       if (item) return setLoad({ estado: "listo", item });
       setLoad(r.pendientes.length ? { estado: "pendiente" } : { estado: "sin-item" });
@@ -82,7 +83,8 @@ export default function OntologyForge(props: FlowProps) {
         <Entregable
           cell={cell}
           donde="aquí. Primero modelas el caso en el editor y pulsas «Entregar el modelo»; después completas la entrega y pides el veredicto."
-          rubrica={rubrica}
+          enunciado={banco.rubricas?.enunciado}
+          rubrica={criteriosVisibles(cell, banco.rubricas, banco.items, { artefacto: !!closing, entregada: !!entregada })}
           siguientes={forgeSiguientes(readModel, cellId)}
         >
           {cell.ficha.defensa && (

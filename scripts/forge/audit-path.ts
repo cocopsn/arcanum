@@ -88,10 +88,10 @@ function audit(route: ForgeRouteData, cell: ForgeCellData) {
   const bank = bankOf(code);
   const items = bank ?? [];
   const prods = items.filter((i) => i.kind === "production");
-  // same prefix rule as the evaluator branch (loadForgeBankRubrics): only mision* and defensa* reach the judge
-  const mision = prods.filter((i) => i.itemId.startsWith("mision")).flatMap((i) => i.rubric);
-  const defensa = prods.filter((i) => i.itemId.startsWith("defensa")).flatMap((i) => i.rubric);
-  const otras = prods.filter((i) => !/^(mision|defensa)/.test(i.itemId));
+  // same rule as the app (rigor/check.ts bankParts): an id that says ?defensa? is a defence, the other mision* the mission
+  const mision = prods.filter((i) => i.itemId.startsWith("mision") && !i.itemId.includes("defensa")).flatMap((i) => i.rubric);
+  const defensa = prods.filter((i) => i.itemId.includes("defensa")).flatMap((i) => i.rubric);
+  const otras = prods.filter((i) => !/^mision|defensa/.test(i.itemId));
   const defensaSinPrefijo = otras.filter((i) => /defensa/i.test(i.itemId)).map((i) => i.itemId);
   const giro = items.find((i) => i.kind === "giro");
   const pred = items.find((i) => i.kind === "prediccion");

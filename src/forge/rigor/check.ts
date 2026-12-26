@@ -20,27 +20,31 @@ export type RigorProblem =
   | "codigo-cargador";
 
 /** Flows whose screen is still a stub. rigor.test.ts checks this against src/forge/ui/flows/*.tsx. */
-export const FLUJOS_STUB: ReadonlySet<ForgeCellData["flujo"]> = new Set(["proyecto", "entrevista", "expediente", "gameday", "diagnostico"]);
-/** The codes loaders.ts can load today (its `CODE`, which rigor.test.ts compares): X01 and D1 have no hyphen. */
-export const CODIGO_CARGABLE = /^[A-Z][A-Z0-9]{0,3}-\d{2}$/;
+export const FLUJOS_STUB: ReadonlySet<ForgeCellData["flujo"]> = new Set();
+/** The codes loaders.ts can load (its `CODE`, which rigor.test.ts compares): X01 and D1 have no hyphen. */
+export const CODIGO_CARGABLE = /^([A-Z][A-Z0-9]{0,3}-\d{2}|X\d{2}|D[1-8])$/;
 
 const FLUJOS_CON_ITEM = new Set<string>(["expediente", "entrevista", "gameday"]);
 
 export interface BankParts extends Required<RubricParts> {
-  /** length of the longest `mision*` statement: the statement IS the deliverable */
+  /** the longest `mision*` statement: the statement IS the deliverable */
+  enunciado: string;
   entregable: number;
 }
 
 /** What the bank of a cell contributes to the judge. A production whose id says `defensa` is a defence. */
 export function bankParts(cell: Pick<ForgeCellData, "flujo">, exercises: readonly Exercise[]): BankParts {
-  const out = { mision: [] as string[], defensa: [] as string[], flujo: [] as string[], giro: [] as string[], entregable: 0 };
+  const out = { mision: [] as string[], defensa: [] as string[], flujo: [] as string[], giro: [] as string[], enunciado: "", entregable: 0 };
   for (const e of exercises) {
     if (e.kind === "production") {
       const id = e.itemId ?? "";
       if (id.includes("defensa")) out.defensa.push(...e.rubric);
       else if (id.startsWith("mision")) {
         out.mision.push(...e.rubric);
-        out.entregable = Math.max(out.entregable, e.statement.length);
+        if (e.statement.length > out.entregable) {
+          out.enunciado = e.statement;
+          out.entregable = e.statement.length;
+        }
       }
     } else if (e.kind === "forge") {
       if (e.type === "giro") out.giro.push(...e.data.rubrica);

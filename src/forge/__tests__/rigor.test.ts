@@ -19,6 +19,10 @@ const bankOf = (code: string) => {
 };
 
 describe("rigor · las 168 celdas", () => {
+  it("pendientes.json está vacío: ninguna celda queda bajo el estándar", () => {
+    expect(pendientes).toEqual({});
+  });
+
   it("recorre las 168 celdas del catálogo", () => {
     expect(cells.map((c) => c.code)).toEqual(FORGE_CELL_CODES);
   });
@@ -89,7 +93,7 @@ describe("rigor · cada motivo (fixtures)", () => {
     ["sin-capacidad", { ...CELL, rastroCapacidades: {} }, bank()],
     ["sin-fuente", { ...CELL, ficha: { ...CELL.ficha, fuentes: [] } }, bank()],
     ["giro<3", CELL, bank({ giro: 2 })],
-    ["codigo-cargador", { ...CELL, code: "X01", cls: "reto" }, bank()],
+    ["codigo-cargador", { ...CELL, code: "X1", cls: "reto" }, bank()],
   ];
   it.each(casos)("%s", (motivo, cell, md) => {
     expect(rigorProblems(cell, md)).toEqual([motivo]);
@@ -100,8 +104,9 @@ describe("rigor · cada motivo (fixtures)", () => {
     expect(rigorProblems(CELL, "no es un banco")).toContain("banco-invalido");
   });
 
-  it("flujo-stub", () => {
-    expect(rigorProblems({ ...CELL, flujo: "proyecto" }, bank())).toEqual(["flujo-stub"]);
+  it("ningún flujo se reporta como stub, y X01 y D1 se cargan", () => {
+    expect(rigorProblems({ ...CELL, flujo: "proyecto" }, bank())).toEqual([]);
+    for (const code of ["X01", "D1"]) expect(rigorProblems({ ...CELL, code, cls: "reto" }, bank())).toEqual([]);
   });
 
   it("rubrica-no-cabe: un criterio que no cabe en una línea no se recorta, se reporta", () => {

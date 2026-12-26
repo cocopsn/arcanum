@@ -13,7 +13,6 @@ import { MISCONFIGURED_TEXT, PENDING_TEXT, closingMount, missionConfigError } fr
 import { RUNNERS, RUNNER_LOADERS, isSelectable } from "@/forge/ui/exercises/registry";
 import { FLOWS, FLOW_LOADERS } from "@/forge/ui/flows/registry";
 import { project } from "@/core/projector";
-import ExpedienteStub from "@/forge/ui/flows/expediente";
 import { BLOCKS, bankMd } from "@/forge/__tests__/fixtures/forge-blocks";
 import { RET_DEFENSA } from "@/forge/__tests__/fixtures/evaluator-blocks";
 import { parseExercisesMd } from "@/lib/exercises-md";
@@ -126,10 +125,9 @@ describe("honest stubs", () => {
       expect(screen.getByRole("status").textContent, `el corredor stub de ${t} no pinta el texto pendiente`).toBe(PENDING_TEXT);
       unmount();
     }
-    // Phase 1: ForgeMission is real (flow-envelope.test.tsx covers it); the stub check uses a flow that is still a stub.
-    render(<ExpedienteStub cellCode="SD-01" cellId="x" route={{ v: 1, slug: "p2", maestro_sha10: "0000000000", code: "P2", name: "", family: "Plataforma Foundry/AIP", header: { entrada: "", entradaRecomendada: [], evidencia: "", apoyo: [] }, cells: [] }} readModel={project([])} onClose={() => {}} />);
-    expect(screen.getByRole("status").textContent).toBe(PENDING_TEXT);
-    expect(screen.queryByText(/Pedir veredicto/)).toBeNull();
+    // no flow is a stub any more (flows-artefacto.test.tsx covers each screen)
+    const flows = join(process.cwd(), "src", "forge", "ui", "flows");
+    for (const f of Object.keys(FLOW_LOADERS)) expect(readFileSync(join(flows, `${f}.tsx`), "utf8"), f).not.toContain("data-forge-stub");
   });
 });
 

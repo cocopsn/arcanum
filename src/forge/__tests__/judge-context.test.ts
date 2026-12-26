@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { ENTREGA_KEYS, makeEvent, type ArcanumEvent, type Json } from "@/core/event";
 import { buildForgeJudgeContext, mintTargetFor } from "@/forge/ai";
+import { bankParts } from "@/forge/rigor/check";
+import { composeRubric } from "@/forge/rigor/rubric";
 import { fixtureRoute } from "@/forge/__tests__/helpers/flow-envelope";
 import { readdirSync, readFileSync } from "node:fs";
 import { parseExercisesMd } from "@/lib/exercises-md";
@@ -129,19 +131,25 @@ describe("buildForgeJudgeContext · no criterion is cut off (every packaged bank
       const cell = route.cells.find((x) => x.code === code)!;
       const exercises = parseExercisesMd(readFileSync(`content/forge/exercises/${file}`, "utf8"))!.exercises;
       const bankItems = exercises.filter((e): e is ForgeBankItem => isForgeType(String((e as { type?: unknown }).type ?? "")));
-      const of = (p: string) => exercises.flatMap((e) => (e.kind === "production" && e.itemId?.startsWith(p) ? e.rubric : []));
-      const rubricas = { mision: of("mision"), defensa: of("defensa") };
-      const giro = (bankItems.find((i) => i.type === "giro")?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
+      // the same split the app uses (loaders.ts): a production whose id says «defensa» is a defence
+      const parts = bankParts(cell, exercises);
+      const rubricas = { mision: [...parts.mision], defensa: [...parts.defensa], enunciado: parts.enunciado };
+      const giro = parts.giro;
       const r = buildForgeJudgeContext({ route, cell, kind: "retencion", scope: "local", apoyo: "independiente", events: [], giro: null, bankItems, rubricas });
       if (!("context" in r)) throw new Error(`${code}: ${r.error}`);
       const { rubric } = r.context;
-      const all = [...(cell.gate?.rubrica ?? []).filter((x) => !/^(Para aprobar|Escala)/.test(x)), ...rubricas.mision, ...rubricas.defensa, ...giro];
+      const composed = composeRubric(cell, { mision: parts.mision, defensa: parts.defensa, flujo: parts.flujo, giro });
+      expect(composed.descartados, `${code}: criterios que no caben`).toEqual([]);
+      expect(rubric, `${code}: el juez no recibe la rúbrica compuesta`).toEqual(composed.lineas);
+      expect(r.context.mission.mision, `${code}: el juez no recibe el entregable`).toContain(parts.enunciado);
+      expect(r.context.mission.mision.length, code).toBeLessThanOrEqual(4000);
+      const all = [...(cell.gate?.rubrica ?? []).filter((x) => !/^(Para aprobar|Escala)/.test(x) && x.length <= 400), ...parts.mision, ...parts.defensa, ...parts.flujo, ...giro];
       const got = flat(rubric);
       for (const criterio of all) expect(got, `${code}: el evaluador no recibió entero «${criterio}»`).toContain(criterio.replace(/\s+/g, " ").trim());
       expect(rubric.length, code).toBeLessThanOrEqual(12);
       expect(rubric.every((x) => x.length <= 400), code).toBe(true);
       banks++;
     }
-    expect(banks).toBeGreaterThanOrEqual(128);
+    expect(banks).toBe(168);
   });
 });

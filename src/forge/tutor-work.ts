@@ -26,12 +26,13 @@ export async function forgeTutorExtra(
   return {
     trabajo: {
       ...work,
-      mision: cell.ficha.mision,
+      mision: [cell.ficha.mision, rubrics?.enunciado ? `Entregable:\n${rubrics.enunciado}` : ""].filter(Boolean).join("\n\n"),
       defensa: cell.ficha.defensa,
       criterios: [
         ...cell.capacidades.map((c) => `${CAPACIDAD[c] ?? c} (al menos 3 de 4): ${cell.rastroCapacidades[c] ?? ""}`),
         ...cell.criticas.map((k) => `Condición obligatoria · ${criterioCritico(cell, k.id)}`),
         ...(rubrics?.mision ?? []),
+        ...(rubrics?.defensa ?? []),
       ],
     },
     dominada: progress.paso === "dominada",

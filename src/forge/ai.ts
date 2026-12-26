@@ -2,6 +2,8 @@ import { ENTREGA_KEYS, type ArcanumEvent, type EntregaKey } from "@/core/event";
 import { getSupabase } from "@/sync/client";
 import { FORGE_PATHS, forgePathCellCodes, type ForgePathSlug } from "@/forge/ids";
 import type { ForgeBankItem } from "@/forge/bank/registry";
+import { bankParts } from "@/forge/rigor/check";
+import { composeRubric } from "@/forge/rigor/rubric";
 import { buildForgeWork, mencionaClinica, NOTA_CLINICA, realEntrega } from "@/forge/model/cell-work";
 import type { ForgeCellData, ForgeRouteData } from "@/forge/route-data";
 import type { ForgeApoyo, ForgeScope, ForgeVerdictKind } from "@/forge/ai-port";
@@ -62,48 +64,17 @@ export interface BuildContextArgs {
   /** the items of the cell's bank (statements of the prediction and the giro, for the notebook) */
   bankItems?: ForgeBankItem[];
   /** the rubrics of the bank's mission and defence productions */
-  rubricas?: { mision: string[]; defensa: string[] } | null;
+  rubricas?: { mision: string[]; defensa: string[]; enunciado?: string } | null;
 }
 
-const RUBRIC_MAX = 12;
-const RUBRIC_CHARS = 400;
-
-/** Whole criteria packed into entries of at most 400 characters (the Edge limit). Nothing is cut off: a single
- *  criterion longer than an entry continues, under the same label, in the next one. */
-function packCriteria(label: string, criteria: string[]): string[] {
-  const out: string[] = [];
-  let cur = "";
-  for (const c of criteria) {
-    const joined = cur ? `${cur} ${c}` : `${label}${c}`;
-    if (joined.length <= RUBRIC_CHARS) {
-      cur = joined;
-      continue;
-    }
-    if (cur) out.push(cur);
-    cur = `${label}${c}`;
-    while (cur.length > RUBRIC_CHARS) {
-      const space = cur.lastIndexOf(" ", RUBRIC_CHARS);
-      const at = space > label.length ? space : RUBRIC_CHARS;
-      out.push(cur.slice(0, at));
-      cur = `${label}${cur.slice(at).trimStart()}`;
-    }
-  }
-  if (cur) out.push(cur);
-  return out;
-}
-
-/** The cell's own rubric (without the two generic lines of §05) plus what the bank teaches to judge. */
+/** The composed rubric (src/forge/rigor/rubric.ts): the cell's lines, the criteria of its type and every criterion of
+ *  the bank, whole. */
 function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] {
-  const base = (cell.gate?.rubrica ?? []).filter((r) => !/^(Para aprobar|Escala)/.test(r));
-  const giroItem = a.bankItems?.find((i) => i.type === "giro");
-  const giroRubric = (giroItem?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
-  const tail = [...packCriteria("Defensa: ", a.rubricas?.defensa ?? []), ...packCriteria("Giro: ", giroRubric)];
-  const head = [...base, ...(a.rubricas?.mision ?? [])];
-  // one entry per criterion when they all fit; otherwise the mission's are packed too
-  const fits = head.length + tail.length <= RUBRIC_MAX && head.every((r) => r.length <= RUBRIC_CHARS);
-  return [...(fits ? head : packCriteria("", head)), ...tail].slice(0, RUBRIC_MAX);
+  const items = bankParts(cell, a.bankItems ?? []);
+  const r = composeRubric(cell, { mision: a.rubricas?.mision ?? [], defensa: a.rubricas?.defensa ?? [], flujo: items.flujo, giro: items.giro });
+  if (r.descartados.length) console.warn(`forge_judge ${cell.code}: ${r.descartados.length} criterios no caben en la rúbrica`);
+  return r.lineas;
 }
-
 function isApoyo(x: unknown): x is ForgeApoyo {
   return x === "independiente" || x === "con_apoyo";
 }
@@ -230,7 +201,7 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
     kind: a.kind,
     cell: { code: a.cell.code, title: a.cell.title.slice(0, 200), ruta: a.route.name.slice(0, 200) },
     mission: {
-      mision: a.cell.ficha.mision.slice(0, 4000),
+      mision: [a.cell.ficha.mision, a.rubricas?.enunciado ? `Entregable:\n${a.rubricas.enunciado}` : ""].filter(Boolean).join("\n\n").slice(0, 4000),
       defensa: a.cell.ficha.defensa.slice(0, 4000),
       ...(a.cell.ficha.transferencia ? { transferencia: a.cell.ficha.transferencia.slice(0, 4000) } : {}),
     },

@@ -1,6 +1,7 @@
 import { FORGE_GOAL_ID, FORGE_OPENING_KINDS } from "@/core/forge-verdict";
 import { newEventId, type ArcanumEvent, type EventType, type Json } from "@/core/event";
 import { forgeCellId } from "@/forge/ids";
+import type { ForgeItemOf } from "@/forge/bank/registry";
 
 // THE PORT TOWARDS THE AI for Forge (design §9.5, §10, §22.3). Frozen interface; Phase 1 bodies (forge/e3-ia).
 // submitForgeVerdict ALWAYS leaves the submission in the log first (`ai.queued { kind: "forge" }`) and then tries
@@ -116,10 +117,29 @@ export async function submitForgeVerdict(req: ForgeSubmitRequest): Promise<Forge
   return { estado: "en-cola", motivo: r.motivo };
 }
 
-/** Ask the simulated user of an `entrevista`. A stub until InterviewConsole exists: honest unavailability, never an
- *  invented answer (§10.7). The pieces of its body are in src/forge/interview-context.ts: interviewTurnsFrom and
- *  buildInterviewContext before the Edge's `forge_interview`, interviewResultFrom and interviewTurnPayload after it. */
+/** Ask the simulated user of an `entrevista` through the Edge's `forge_interview`. Honest unavailability, never an
+ *  invented answer (§10.7). It writes nothing: the screen records the answered turn (interviewTurnPayload). */
 export async function askSimulatedUser(req: SimulatedUserRequest): Promise<SimulatedUserResult> {
-  void req;
-  return { estado: "sin-ia", motivo: "El usuario simulado requiere la versión nueva del evaluador; tus preguntas quedan guardadas" };
+  const { buildInterviewContext, interviewResultFrom, interviewTurnsFrom, INTERVIEW_TEXTS } = await import("@/forge/interview-context");
+  const noDisponible: SimulatedUserResult = { estado: "sin-ia", motivo: INTERVIEW_TEXTS.noDisponible };
+  try {
+    const rt = runtime ?? (await import("@/ui/use-actions")).getForgeRuntime();
+    const { loadForgeBankItems } = await import("@/forge/loaders");
+    const bank = await loadForgeBankItems(req.cellCode);
+    const item = bank?.items.find((i): i is ForgeItemOf<"entrevista"> => i.type === "entrevista" && i.itemId === req.itemId);
+    if (!rt || !item) return noDisponible;
+    const built = buildInterviewContext(item, interviewTurnsFrom(await rt.events(), forgeCellId(req.cellCode), req.itemId), req);
+    if (!built.ok) return { estado: "sin-ia", motivo: built.motivo };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return interviewResultFrom(0, null);
+    const sb = (await import("@/sync/client")).getSupabase();
+    const { data: session } = await sb.auth.getSession();
+    if (!session.session) return { estado: "sin-ia", motivo: "Inicia sesión para hablar con el usuario simulado" };
+    const { data, error } = await sb.functions.invoke("ai-router", { body: { action: "forge_interview", context: built.context } });
+    if (!error) return interviewResultFrom(200, data);
+    const res = (error as { context?: unknown }).context;
+    if (!(res instanceof Response)) return interviewResultFrom(0, null);
+    return interviewResultFrom(res.status, await res.clone().json().catch(() => null));
+  } catch {
+    return noDisponible;
+  }
 }

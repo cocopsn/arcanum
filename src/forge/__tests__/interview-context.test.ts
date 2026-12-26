@@ -267,9 +267,9 @@ describe("forge_interview · el lado del cliente (design-poblar §9.4, anexo-r2 
     expect(answerFindings()).toEqual([]);
   });
 
-  it("el texto de una Edge sin la acción es el del stub de askSimulatedUser, que sigue en stub", async () => {
+  it("askSimulatedUser sin el ítem en el dispositivo no inventa una respuesta", async () => {
     const r = await askSimulatedUser(REQ);
-    expect(r).toEqual({ estado: "sin-ia", motivo: INTERVIEW_TEXTS.edgeVieja });
+    expect(r).toEqual({ estado: "sin-ia", motivo: INTERVIEW_TEXTS.noDisponible });
   });
 
   it("cada ítem entrevista real pasa los límites de la Edge sin vueltas y mide ≤ 37,000 caracteres", () => {

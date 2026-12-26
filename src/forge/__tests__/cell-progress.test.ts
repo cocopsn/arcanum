@@ -93,7 +93,8 @@ describe("forgeCellProgress", () => {
         n++;
         const p = forgeCellProgress(rm, events, cell, { tieneGiro: true });
         expect(p.falta.length, cell.code).toBeGreaterThan(0);
-        if (cell.flujo === "proyecto" || cell.flujo === "entrevista") expect(p.falta).toEqual([FALTA_SIN_FLUJO]);
+        // every flow has a screen: no cell answers «no se puede dominar»
+        expect(p.falta, cell.code).not.toContain(FALTA_SIN_FLUJO);
       }
     }
     expect(n).toBe(168);
