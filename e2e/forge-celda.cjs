@@ -368,6 +368,7 @@ async function full(browser) {
   await shotSheet(p, `${MODE}-390-f001-completa`);
   await p.context().close();
   await sample(browser);
+  await ontology(browser);
 }
 
 async function real(p) {
@@ -454,7 +455,7 @@ async function sample(browser) {
       sellada: /Territorio sellado/i.test(t),
       // a first cell of a route may already be approved by the verdicts seeded to reach a later target
       dominada: (await sheet(p).locator("[data-forge-estado='dominada']").count()) > 0,
-      entregable: (await flow(p).locator("[data-forge-entregable]").count()) > 0,
+      entregable: (await sheet(p).locator("[data-forge-entregable]").count()) > 0,
       campos: await flow(p).locator("form textarea:not([aria-label='Dónde me detengo']):not([aria-label='Cómo lo superé'])").count(),
       ontologia: (await sheet(p).locator("[data-forge-flow='ontologia']").count()) > 0,
       faltaDicha: /Lo siguiente:|no se domina|Hoy no se puede dominar|Ya se abrió/.test(t),
@@ -466,6 +467,7 @@ async function sample(browser) {
     assert.ok(row.faltaDicha, `${cell.code} no dice qué falta`);
     assert.deepEqual(row.apilado, [], `${cell.code} apila el panel genérico`);
     if (cell.flujo === "mision" && !row.dominada) assert.ok(row.entregable && row.campos >= 3, `${cell.code} no muestra su entrega`);
+    if (cell.flujo === "ontologia") assert.ok(row.entregable, `${cell.code} no muestra su entregable`);
     if (!hasFlow) assert.equal(row.campos, 0, `${cell.code} muestra un formulario sin flujo`);
     await noOverflow(p, cell.code);
     if (["A1-01", "F1-01", "P1-01", "SW1-01"].includes(cell.code) || cell.flujo !== "mision") await shot(p, `muestra-${cell.code}`);
@@ -473,6 +475,48 @@ async function sample(browser) {
   }
   fs.writeFileSync(path.join(EVIDENCE, "e2e-muestra.json"), JSON.stringify(out, null, 2));
   log("muestra:", out.length, "celdas");
+}
+
+/** An ontology cell end to end: deliverable on top, model, delivery, verdict, and the verdict is still there on reopening. */
+async function ontology(browser) {
+  const cell = route("p2").cells[0];
+  const md = fs.readFileSync(path.join(WT, "content", "forge", "exercises", "p2-01.md"), "utf8").replace(/\r/g, "");
+  const item = md.split(/^## /m).find((x) => x.includes("type: ontologia"));
+  const referencia = item.split("### Referencia")[1].split("```json")[1].split("```")[0];
+  const p = await openContext(browser, []);
+  await p.context().addInitScript(([k, v]) => localStorage.setItem(k, v), [`arcanum_forge_ontologia:${cell.id}:reasignar-citas`, JSON.stringify(JSON.parse(referencia))]);
+  await enterWorld(p);
+  await openCell(p, "p2", cell.code);
+  const head = sheet(p).locator("[data-forge-entregable]");
+  await head.waitFor({ timeout: 60000 });
+  assert.ok((await head.innerText()).includes(cell.ficha.mision), "no muestra la misión de la celda");
+  await sheet(p).getByText("El caso a modelar").waitFor({ timeout: 60000 });
+  await shot(p, "ontologia-01-entregable", head);
+  await sheet(p).getByRole("button", { name: "Entregar el modelo" }).click();
+  const f = flow(p);
+  await f.getByLabel("Herramientas y ayuda utilizadas").fill(WORK.herramientas);
+  await f.getByLabel("Defensa").fill(WORK.defensa);
+  await f.getByLabel("Independiente").check();
+  if (cell.alcance === "local+nativa") await f.getByLabel("Local", { exact: true }).check();
+  await f.getByRole("button", { name: "Entregar", exact: true }).click();
+  await f.getByLabel("Respuesta al giro").fill(WORK.giro);
+  await f.getByRole("button", { name: "Responder al giro" }).click();
+  const before = judged().length;
+  await f.getByRole("button", { name: "Pedir veredicto" }).click();
+  await f.locator("[data-forge-verdict]").waitFor({ timeout: 60000 });
+  await wait(p, 4000);
+  assert.equal(judged().length, before + 1, "un clic, una llamada al evaluador");
+  await closeSheet(p);
+  await openCell(p, "p2", cell.code);
+  await f.locator("[data-forge-verdict]").waitFor({ timeout: 60000 });
+  assert.equal(await f.getByRole("button", { name: "Corregir y volver a entregar" }).count(), 1, "al reabrir no se puede corregir");
+  assert.equal(await sheet(p).getByRole("button", { name: /Continuar a la entrega/ }).count(), 0, "al reabrir pide un clic para ver el veredicto");
+  await shot(p, "ontologia-02-reabierta", f.locator("[data-forge-verdict]"));
+  await shotSheet(p, "ontologia-03-completa");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await wait(p, 800);
+  await noOverflow(p, "P2-01 a 390px");
+  await p.context().close();
 }
 
 async function main() {

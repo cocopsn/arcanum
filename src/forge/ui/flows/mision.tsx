@@ -7,12 +7,12 @@ import { FORGE_GOAL_ID } from "@/core/forge-verdict";
 import { submitForgeVerdict, type ForgeApoyo, type ForgeScope, type ForgeSubmitResult } from "@/forge/ai-port";
 import type { ForgeBankItem, ForgeItemOf } from "@/forge/bank/registry";
 import { ensureForgeBank, loadForgeBankItems, loadForgeBankRubrics, type ForgeBankRubrics } from "@/forge/loaders";
-import { CAPACIDAD, criterioCritico, forgeCellProgress } from "@/forge/model/cell-progress";
+import { forgeCellProgress } from "@/forge/model/cell-progress";
 import { mencionaClinica, NO_APLICA, NOTA_CLINICA, readDraft, realEntrega, writeDraft } from "@/forge/model/cell-work";
 import { missionConfigError, type FlowProps } from "@/forge/ui/flow-contract";
 import PrediccionRunner from "@/forge/ui/exercises/PrediccionRunner";
 import { VerdictPanel } from "@/forge/ui/VerdictPanel";
-import { Atorado, AYUDA, BOTON, BOTON_PRINCIPAL, CAMPO, ETIQUETAS_SIN_CODIGO, Paso } from "@/forge/ui/flows/mision-steps";
+import { Atorado, AYUDA, BOTON, BOTON_PRINCIPAL, CAMPO, Entregable, ETIQUETAS_SIN_CODIGO, Paso } from "@/forge/ui/flows/mision-steps";
 import { getForgeRuntime, useActions } from "@/ui/use-actions";
 
 // ForgeMission (design §8.3, §9.5): the ONLY component that asks for a gate verdict, in this fixed order:
@@ -253,23 +253,7 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
   return (
     <section data-forge-flow="mision" data-cell={cellCode} data-mode={mode} data-paso={progress.paso} aria-label={`Entrega de ${cellCode}`} className="space-y-3 text-text">
       {mode === "completo" ? (
-        <header className="space-y-1 border border-[var(--forge-control)] p-3 text-[13px] leading-snug" data-forge-entregable="">
-          <p className="text-[15px]"><span className="forge-label text-[12px]">Tu entregable: </span>{cell.ficha.mision}</p>
-          <p><span className="forge-label text-[12px]">Dónde: </span>aquí, en el paso {prediccion ? 2 : 1}.</p>
-          <div>
-            <p className="forge-label text-[12px]">Cómo se juzga</p>
-            <ul className="list-disc pl-5">
-              {cell.capacidades.map((c) => (
-                <li key={c}>{CAPACIDAD[c] ?? c}, al menos 3 de 4{cell.rastroCapacidades[c] ? `: ${cell.rastroCapacidades[c]}` : ""}</li>
-              ))}
-              {cell.criticas.map((k) => (
-                <li key={k.id}>Condición obligatoria · {criterioCritico(cell, k.id)}</li>
-              ))}
-              {typeof bank === "object" && bank.rubricas?.mision.map((r, i) => <li key={`r${i}`}>{r}</li>)}
-            </ul>
-          </div>
-          <p><span className="forge-label text-[12px]">Al aprobar se abre: </span>{progress.siguientes.join(" · ") || "nada más: es la última celda de su ruta"}</p>
-        </header>
+        <Entregable cell={cell} donde={`aquí, en el paso ${prediccion ? 2 : 1}.`} rubrica={typeof bank === "object" ? (bank.rubricas?.mision ?? []) : []} siguientes={progress.siguientes} />
       ) : (
         <p className="forge-label text-[12px]">↳ {cellCode} · Entrega del artefacto</p>
       )}
