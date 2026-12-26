@@ -30,13 +30,13 @@ const base = (over: Partial<ForgeRowsInput> = {}): ForgeRowsInput => ({
 
 describe("Lecturas · filas de Engineering Forge (design poblar §5.1)", () => {
   const rows = forgeRows(base());
-  it("las 136 celdas dan 136 filas de libro (128 con libro y 8 pendientes de P5) y 128 de banco", () => {
+  it("las 136 celdas dan 136 filas de libro (128 con libro y 8 pendientes de P5) y 136 de banco", () => {
     const libros = rows.filter((r) => r.kind === "libro");
     expect(libros).toHaveLength(136);
     expect(libros.filter((r) => r.disponible === "pendiente").map((r) => r.cell.code)).toEqual(["P5-01", "P5-02", "P5-03", "P5-04", "P5-05", "P5-06", "P5-07", "P5-08"]);
-    expect(rows.filter((r) => r.kind === "banco")).toHaveLength(128);
+    expect(rows.filter((r) => r.kind === "banco")).toHaveLength(136);
     const t = totals(rows);
-    expect(t).toEqual({ libros: 128, especificados: 8, bancos: 128 });
+    expect(t).toEqual({ libros: 128, especificados: 8, bancos: 136 });
   });
 
   it("con el filtro de Forge salen los 128 libros del catálogo, no las filas de Dexie del dispositivo", () => {
@@ -45,7 +45,7 @@ describe("Lecturas · filas de Engineering Forge (design poblar §5.1)", () => {
     const n = totals(f).libros;
     expect(n, `Engineering Forge muestra ${n} libros y el catálogo tiene 128`).toBe(128);
     const opt = worldOptions(all, DEFAULT_FILTER, rm.goals).find((o) => o.id === FORGE_GOAL_ID)!;
-    expect(opt.count).toBe(264);
+    expect(opt.count).toBe(272);
     const g = groupByWorld(f, [FORGE_GOAL_ID]);
     expect(g[0]!.verificados + g[0]!.autorados).toBe(128);
   });

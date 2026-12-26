@@ -67,8 +67,8 @@ describe("check nunca ejecuta código del autor (M1, CA-E16)", () => {
   const realTypes: ForgeType[] = ["contraejemplo", "desvanecido", "forense", "mutantes", "retencion"];
   const realItems = realTypes.flatMap((t) => realForgeItems(t)).concat(realForgeItems("historial").filter((i) => i.data.modo === "fallas"));
 
-  it("los 61 ítems reales pasan check con el guardia (ejecutar código lanza ExecutionRefused)", async () => {
-    expect(realItems.length).toBe(61);
+  it("los 69 ítems reales pasan check con el guardia (ejecutar código lanza ExecutionRefused)", async () => {
+    expect(realItems.length).toBe(69);
     for (const item of realItems) {
       // check con CHECK_GUARD_RUNNER no debe ejecutar: si un check llama al runner, éste lanza ExecutionRefused y
       // el ítem no pasa (rc23: «ejecutó código (M1)»).
