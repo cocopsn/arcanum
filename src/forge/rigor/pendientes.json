@@ -1,13 +1,5 @@
 {
   "S2-08": ["flujo-stub"],
-  "P3-01": ["mision<5","defensa<3","entregable<200"],
-  "P3-02": ["mision<5","defensa<3","entregable<200"],
-  "P3-03": ["mision<5","defensa<3","entregable<200"],
-  "P3-04": ["mision<5","defensa<3","entregable<200"],
-  "P3-05": ["mision<5","defensa<3","entregable<200"],
-  "P3-06": ["mision<5","defensa<3","entregable<200"],
-  "P3-07": ["mision<5","defensa<3","entregable<200"],
-  "P3-08": ["mision<5","defensa<3","entregable<200"],
   "P4-01": ["mision<5","defensa<3","entregable<200"],
   "P4-02": ["mision<5","defensa<3","entregable<200"],
   "P4-03": ["mision<5","defensa<3","entregable<200"],
