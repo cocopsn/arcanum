@@ -28,41 +28,14 @@ const PIDE_CODIGO = new Set<string>([
   "P3-02", "P3-03", "P3-04", "P3-05", "P3-06", "P4-02", "P4-03", "P4-04", "P4-05", "P4-06", "P4-07", "P5-04",
   ...range("X", 1, 20), "X23", "X24", "D1", "D3", "D4",
 ]);
-/** The learner cannot tell what to hand in from what the delivery screen shows. */
-const AMBIGUO: Record<string, string> = {
-  "F0-02": "La misión remite al bug «de este banco»; la pantalla de entrega no lo muestra.",
-  "A2-01": "Pide un «set mixto inédito» que no entrega.",
-  "A2-02": "Pide «dos problemas independientes» sin enunciarlos.",
-  "A2-03": "Pide problemas de grafos sin enunciado.",
-  "A2-05": "La DSL «que se te entrega al iniciar» no está en la misión.",
-  "A2-06": "Los tres bugs sembrados no están en la pantalla de entrega.",
-  "A2-07": "Requiere un observador en vivo y no da el problema.",
-  "A2-08": "Pide una sesión completa sin enunciados; la defensa exige tres sets.",
-  "F1-02": "Pide simular 20 minutos con un operador; no hay guion ni operador.",
-  "F1-05": "La «documentación nueva» no se entrega.",
-  "F1-06": "Pide grabar video (5 y 15 minutos); la app sólo recibe texto.",
-  "F1-07": "Pide comunicar un incidente que la misión no describe.",
-  "F2-05": "El caso ajeno a salud e industria no se entrega; la entrega es de dos días.",
-  "F2-06": "Depende de que otra persona rompa tu proyecto.",
-  "F2-07": "Sesión de varias estaciones sin material ni forma de entrega.",
-  "F2-08": "Proyecto desconocido y repetición semanas después.",
-  "P3-05": "Pide comprobar contra una instancia; no dice qué entregar si no la hay.",
-  "P3-08": "Pide una demo a un usuario real.",
-  "P5-02": "«Explora un flujo»: no nombra un entregable.",
-  ...Object.fromEntries(["SW3-01", "SW3-02", "SW3-03"].map((c) => [c, "Laboratorio externo (CS144); no dice qué pegar como evidencia."])),
-  ...Object.fromEntries(range("SW4-", 1, 7).map((c) => [c, "Laboratorio externo (CMU o MIT); no dice qué pegar como evidencia."])),
-};
-/** The giro asks about a concrete case or artefact that the mission never asked for. */
-const GIRO_OTRA_TAREA: Record<string, string> = {
-  "A2-01": "Habla del enunciado de «paquetes y camiones».",
-  "A2-02": "Habla de una ventana deslizante concreta que la misión no pide.",
-  "A2-04": "Habla de «el reporte de estado vigente».",
-  "A2-07": "Habla de unir intervalos, problema que la misión no da.",
-  "A2-08": "Habla de un problema de código concreto (los k más frecuentes).",
-  "F1-02": "Pide rehacer una «propuesta de vertical»; la misión pide una entrevista.",
-  "F1-04": "Habla de un jefe de almacén y sus candidatas, que la misión no presenta.",
-  "F1-07": "Habla de cargos dobles y reintentos, incidente que la misión no presenta.",
-};
+/** The learner cannot tell what to hand in from the cell's texts. Empty since 2026-12-26: the listed cells got a
+ *  self-contained mision-* statement in their bank (the delivery screen does not show that statement yet). */
+const AMBIGUO: Record<string, string> = {};
+
+/** The giro asks about a concrete case or artefact that the mission never asked for. Empty since 2026-12-26: the
+ *  mision-* statement of the listed cells now presents the case. */
+const GIRO_OTRA_TAREA: Record<string, string> = {};
+
 const CASOS: [string, RegExp][] = [
   ["clínica", /cl[ií]nica|hospital|consultorio|paciente|recepci[oó]n|m[eé]dic[oa]|coordinadora/i],
   ["planta o mantenimiento", /\bplanta\b|autoclave|mantenimiento/i],
