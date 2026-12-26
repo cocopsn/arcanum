@@ -42,7 +42,7 @@ export interface ForgeJudgeContext {
   evidence: Record<string, unknown>;
 }
 
-export type ForgeContextError = "entrega-pendiente" | "giro-pendiente" | "apoyo-pendiente" | "retencion-desconocida";
+export type ForgeContextError = "entrega-pendiente" | "giro-pendiente" | "apoyo-pendiente" | "retencion-desconocida" | "rubrica-no-cabe";
 
 export interface BuildContextArgs {
   route: ForgeRouteData;
@@ -68,12 +68,23 @@ export interface BuildContextArgs {
 }
 
 /** The composed rubric (src/forge/rigor/rubric.ts): the cell's lines, the criteria of its type and every criterion of
- *  the bank, whole. */
-function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] {
+ *  the bank, whole. Null when something would be left out (an imported bank): the submission is refused. */
+function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] | null {
   const items = bankParts(cell, a.bankItems ?? []);
   const r = composeRubric(cell, { mision: a.rubricas?.mision ?? [], defensa: a.rubricas?.defensa ?? [], flujo: items.flujo, giro: items.giro });
-  if (r.descartados.length) console.warn(`forge_judge ${cell.code}: ${r.descartados.length} criterios no caben en la rúbrica`);
-  return r.lineas;
+  return r.descartados.length ? null : r.lineas;
+}
+
+/** A game day sends EVERY decision (R5): the last one whole, the earlier ones by their ids so that many attempts fit. */
+function shortenEarlierDecisions(artefactos: { type: unknown; phase: unknown; data: unknown }[]) {
+  const esDecision = (x: { type: unknown; phase: unknown }) => x.type === "gameday" && x.phase === "decision";
+  const total = artefactos.filter(esDecision).length;
+  let n = 0;
+  return artefactos.map((x) => {
+    if (!esDecision(x) || ++n === total) return x;
+    const d = (x.data ?? {}) as Record<string, unknown>;
+    return d.ids ? { ...x, data: { intento: d.intento, ids: d.ids, resultado: d.resultado } } : x;
+  });
 }
 function isApoyo(x: unknown): x is ForgeApoyo {
   return x === "independiente" || x === "con_apoyo";
@@ -178,12 +189,14 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
   }
   if (a.artefactoEventIds && a.artefactoEventIds.length) {
     const wanted = new Set(a.artefactoEventIds);
-    evidence.artefactos = a.events
-      .filter((e) => wanted.has(e.id) && e.type === "evidence.recorded" && e.module_id === a.cell.id)
-      .map((e) => {
-        const p = e.payload as Record<string, unknown>;
-        return { type: p.type, phase: p.phase, data: p.data };
-      });
+    evidence.artefactos = shortenEarlierDecisions(
+      a.events
+        .filter((e) => wanted.has(e.id) && e.type === "evidence.recorded" && e.module_id === a.cell.id)
+        .map((e) => {
+          const p = e.payload as Record<string, unknown>;
+          return { type: p.type, phase: p.phase, data: p.data };
+        }),
+    );
   }
   if (a.retencionItemId) {
     if (!a.retencion) return { error: "retencion-desconocida" };
@@ -195,6 +208,8 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
     };
   } else if (a.respuesta) evidence.respuesta = a.respuesta;
   if (a.local !== undefined) evidence.local = a.local;
+  const rubric = judgeRubric(a.cell, a);
+  if (!rubric) return { error: "rubrica-no-cabe" };
   const critical = a.cell.criticas.map((k) => ({ id: k.id.slice(0, 64), texto: k.texto.slice(0, 300) }));
   if (a.cell.requireEnglish) critical.push({ id: "ingles", texto: "La defensa se presenta en inglés con claridad, precisión y escucha" });
   const ctx: ForgeJudgeContext = {
@@ -205,7 +220,7 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
       defensa: a.cell.ficha.defensa.slice(0, 4000),
       ...(a.cell.ficha.transferencia ? { transferencia: a.cell.ficha.transferencia.slice(0, 4000) } : {}),
     },
-    rubric: judgeRubric(a.cell, a),
+    rubric,
     essential: a.cell.capacidades.slice(0, 8),
     critical: critical.slice(0, 12),
     scope: a.scope,

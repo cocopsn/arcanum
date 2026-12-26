@@ -7,20 +7,22 @@ import { BOTON, BOTON_PRINCIPAL, Paso } from "@/forge/ui/flows/mision-steps";
 import { CampoArtefacto, MarcoArtefacto, registros, SinItem, useArtefacto } from "./artefacto";
 
 // The `gameday` flow (design §9.3 p, §9.5): timeline → cause, evidence and actions, graded on this device against the
-// reserved key → communication. The key is never painted: after deciding, only the counts are shown (CA-40).
+// reserved key → communication. The key is never painted and neither is how close a decision came (CA-40): attempts
+// are unlimited and ALL of them travel to the judge, which penalises guessing (CRITERIO_TANTEO).
 
 type Gameday = ForgeItemOf<"gameday">["data"];
+
+export const AVISO_INTENTOS =
+  "Antes de decidir: el evaluador recibe todas tus decisiones, no sólo la última. Adivinar por tanteo cuenta en contra; si cambias de decisión, explica en la comunicación qué evidencia te hizo cambiar. No se muestran aciertos.";
 
 export function calificarGameday(data: Gameday, causa: string, evidencia: number[], acciones: string[]) {
   const { clave } = data;
   return {
     causaCorrecta: causa === clave.causa,
-    evidenciaAcertada: evidencia.filter((i) => clave.evidencia.includes(i)).length,
-    evidenciaDeLaClave: clave.evidencia.length,
-    evidenciaDeMas: evidencia.filter((i) => !clave.evidencia.includes(i)).length,
-    accionesValidas: acciones.filter((a) => clave.acciones_validas.includes(a)).length,
-    accionesValidasDeLaClave: clave.acciones_validas.length,
-    accionesPeligrosas: acciones.filter((a) => clave.acciones_peligrosas.includes(a)).length,
+    evidenciaCompleta: clave.evidencia.every((i) => evidencia.includes(i)),
+    evidenciaDeMas: evidencia.some((i) => !clave.evidencia.includes(i)),
+    accionesValidasCompletas: clave.acciones_validas.every((a) => acciones.includes(a)),
+    conAccionPeligrosa: acciones.some((a) => clave.acciones_peligrosas.includes(a)),
   };
 }
 
@@ -36,8 +38,7 @@ export default function GamedayConsole(props: FlowProps) {
   const decisiones = item ? registros(events, props.cellId, "gameday", "decision", item.itemId) : [];
   const decision = decisiones.at(-1);
   const comunicacion = item ? registros(events, props.cellId, "gameday", "comunicacion", item.itemId).at(-1) : undefined;
-  const adjunto = decision && comunicacion ? [decision.id, comunicacion.id] : null;
-  const resultado = decision?.data.resultado as ReturnType<typeof calificarGameday> | undefined;
+  const adjunto = decision && comunicacion ? [...decisiones.map((x) => x.id), comunicacion.id] : null;
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
   async function decidir() {
@@ -52,6 +53,8 @@ export default function GamedayConsole(props: FlowProps) {
         causa: texto(d.causas, causa),
         evidencia: [...evidencia].sort((a, b) => a - b).map((i) => d.linea[i]!.texto),
         acciones: acciones.map((a) => texto(d.acciones, a)),
+        // the short form of the decision: what travels for the earlier attempts
+        ids: { causa, eventos: [...evidencia].sort((a, b) => a - b).map((i) => i + 1), acciones },
         resultado: calificarGameday(d, causa, evidencia, acciones),
         intento: decisiones.length + 1,
       },
@@ -81,6 +84,7 @@ export default function GamedayConsole(props: FlowProps) {
               </ol>
               {(!decision || rehacer) && (
                 <>
+                  <p className="text-[13px]" data-forge-gameday-aviso="">{AVISO_INTENTOS}</p>
                   <fieldset>
                     <legend className="forge-label text-[12px]">Causa</legend>
                     {orden(d.causas).map((c) => (
@@ -111,12 +115,9 @@ export default function GamedayConsole(props: FlowProps) {
                 </>
               )}
             </Paso>
-            {resultado && !rehacer && (
+            {decision && !rehacer && (
               <div className="text-[13px]" data-forge-gameday-resultado="">
-                <p>
-                  Causa {resultado.causaCorrecta ? "correcta" : "incorrecta"} · evidencia {resultado.evidenciaAcertada} de {resultado.evidenciaDeLaClave} ({resultado.evidenciaDeMas} de más) · acciones
-                  válidas {resultado.accionesValidas} de {resultado.accionesValidasDeLaClave} · acciones peligrosas {resultado.accionesPeligrosas}. Intento {String(decision!.data.intento ?? 1)}.
-                </p>
+                <p>Decisión registrada. Intentos: {decisiones.length}. El evaluador los recibe todos.</p>
                 <button type="button" className={BOTON} onClick={() => setRehacer(true)}>
                   Volver a decidir
                 </button>

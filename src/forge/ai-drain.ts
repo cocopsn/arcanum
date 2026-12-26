@@ -83,6 +83,8 @@ function bankGiro(bank: { items: ForgeBankItem[]; pendientes: string[] }): { tex
   return g ? { texto: g.statement } : null;
 }
 
+export const MOTIVO_RUBRICA = "los criterios del banco de esta celda no caben completos en la petición; revisa el banco o vuelve a descargarlo";
+
 /** Submissions being judged right now: «Pedir veredicto» and the automatic queue drain reach the same item. */
 const inFlight = new Map<string, Promise<DrainResult>>();
 
@@ -167,7 +169,7 @@ async function judgeForgeItem(p: PendingAiRM, deps: ForgeDrainDeps, now: number)
     bankItems: bank.items.filter((i) => !bank!.pendientes.includes(i.itemId)),
     rubricas: (await deps.loadRubrics?.(cell.code)) ?? null,
   });
-  if ("error" in built) return invalida(built.error);
+  if ("error" in built) return invalida(built.error === "rubrica-no-cabe" ? MOTIVO_RUBRICA : built.error);
 
   const res = await deps.invoke(built.context);
   if (!res.ok) {

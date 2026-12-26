@@ -56,11 +56,14 @@ describe("rigor · las 168 celdas", () => {
 // ---------- fixtures ----------
 const lista = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p} criterio ${i + 1}.`);
 const bullets = (xs: string[]) => xs.map((x) => `- ${x}`).join("\n");
+const FUENTE = "https://example.com/";
+/** a statement of exactly `largo` characters that lists the source of the fixture cell */
+const enunciado = (largo: number) => `${FUENTE} `.padEnd(largo, "a");
 const prod = (id: string, statement: string, n: number) =>
   `## ${id}\ntype: production\nid: ${id}\n${statement}\n### Modelo\nModelo.\n### Regla\nRegla.\n### Rúbrica\n${bullets(lista(id, n))}\n`;
 const giro = (n: number) => `## Giro\ntype: giro\nid: giro-x\nrol: transferencia\nCambia la restricción.\n### Rúbrica\n${bullets(lista("giro", n))}\n`;
-const bank = (o: { mision?: number; defensa?: number; largo?: number; giro?: number; extra?: string } = {}) =>
-  `---\nmodule_id: m\ntitle: "t"\nkind: exercises\n---\n${prod("mision-x", "a".repeat(o.largo ?? 200), o.mision ?? 5)}${prod("entrega-defensa", "Defiende.", o.defensa ?? 3)}${giro(o.giro ?? 3)}${o.extra ?? ""}`;
+const bank = (o: { mision?: number; defensa?: number; largo?: number; giro?: number; extra?: string; texto?: string } = {}) =>
+  `---\nmodule_id: m\ntitle: "t"\nkind: exercises\n---\n${prod("mision-x", o.texto ?? enunciado(o.largo ?? 200), o.mision ?? 5)}${prod("entrega-defensa", "Defiende.", o.defensa ?? 3)}${giro(o.giro ?? 3)}${o.extra ?? ""}`;
 
 const CELL: ForgeCellData = {
   code: "P2-04",
@@ -88,6 +91,9 @@ describe("rigor · cada motivo (fixtures)", () => {
     ["mision<5", CELL, bank({ mision: 4 })],
     ["defensa<3", CELL, bank({ defensa: 2 })],
     ["entregable<200", CELL, bank({ largo: 199 })],
+    ["remite-fuera", CELL, bank({ texto: `${enunciado(200)} Responde las preguntas del libro.` })],
+    ["fuente-fuera-del-entregable", CELL, bank({ texto: "a".repeat(200) })],
+    ["criterio-no-observable", CELL, bank({ extra: prod("mision-y", "x", 0).replace("### Rúbrica\n", "### Rúbrica\n- Entiende el problema.") })],
     ["sin-critica", { ...CELL, criticas: [] }, bank()],
     ["sin-capacidad", { ...CELL, capacidades: [] }, bank()],
     ["sin-capacidad", { ...CELL, rastroCapacidades: {} }, bank()],

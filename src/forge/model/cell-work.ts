@@ -145,6 +145,8 @@ export function buildForgeWork(events: ArcanumEvent[], cellId: string, bankItems
         if (p.type === "ontologia" && p.phase === "modelo" && entregado) modelo = JSON.stringify(entregado);
         // the artifact of a flow is the learner's main work in the cell: it travels as long as a delivery section
         const max = ARTEFACTOS.has(str(p.type)) && p.phase !== "turno" ? MAX_ENTRY : MAX_NOTE;
+        // the grade of a game day decision is for the judge only: the tutor reads this work (CA-40)
+        if (p.type === "gameday") delete respuesta.resultado;
         work.practica.push({ item: str(p.itemId), tipo: str(p.type), resultado: str(p.outcome), ...(Object.keys(respuesta).length ? { respuesta: cut(JSON.stringify(respuesta), max) } : {}) });
       }
     }

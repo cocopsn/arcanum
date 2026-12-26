@@ -11,6 +11,9 @@ export type RigorProblem =
   | "mision<5"
   | "defensa<3"
   | "entregable<200"
+  | "remite-fuera"
+  | "fuente-fuera-del-entregable"
+  | "criterio-no-observable"
   | "sin-critica"
   | "sin-capacidad"
   | "sin-fuente"
@@ -23,6 +26,11 @@ export type RigorProblem =
 export const FLUJOS_STUB: ReadonlySet<ForgeCellData["flujo"]> = new Set();
 /** The codes loaders.ts can load (its `CODE`, which rigor.test.ts compares): X01 and D1 have no hyphen. */
 export const CODIGO_CARGABLE = /^([A-Z][A-Z0-9]{0,3}-\d{2}|X\d{2}|D[1-8])$/;
+
+/** The statement sends the learner to something it does not present. */
+const REMITE_FUERA = /\b(del|el|este) libro\b|\beste banco\b/i;
+/** A criterion about what happens inside the learner's head cannot be judged on a text. */
+const NO_OBSERVABLE = /^(entiende|comprende|sabe|conoce|domina|aprende|reflexiona)(?![a-záéíóúñ])/i;
 
 const FLUJOS_CON_ITEM = new Set<string>(["expediente", "entrevista", "gameday"]);
 
@@ -65,6 +73,9 @@ export function rigorProblems(cell: ForgeCellData, bankMd: string | null): Rigor
   if (parts.mision.length < 5) out.push("mision<5");
   if (parts.defensa.length < 3) out.push("defensa<3");
   if (parts.entregable < 200) out.push("entregable<200");
+  if (REMITE_FUERA.test(parts.enunciado)) out.push("remite-fuera");
+  if (ruta && parts.enunciado && cell.ficha.fuentes.some((f) => !parts.enunciado.includes(f.url))) out.push("fuente-fuera-del-entregable");
+  if ([...parts.mision, ...parts.defensa].some((r) => NO_OBSERVABLE.test(r.trim()))) out.push("criterio-no-observable");
   if (cell.criticas.length === 0) out.push("sin-critica");
   if (cell.capacidades.length === 0 || cell.capacidades.some((c) => !cell.rastroCapacidades[c])) out.push("sin-capacidad");
   if (ruta && cell.ficha.fuentes.length === 0) out.push("sin-fuente");

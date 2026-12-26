@@ -42,6 +42,10 @@ export const CRITERIOS_POR_TIPO: Readonly<Record<CellTipo, readonly string[]>> =
   diagnostico: ["Resultado, ayuda usada, dudas y confianza declarados antes de comprobar", "Las lagunas se nombran"],
 };
 
+/** Every `gameday` adds it: the judge receives ALL the decisions of the learner (owner's decision, R5). */
+export const CRITERIO_TANTEO =
+  "Las decisiones registradas no salen de probar combinaciones hasta acertar: cada cambio de causa, evidencia o acciones se explica con evidencia en la comunicación";
+
 export interface RubricParts {
   mision: readonly string[];
   defensa: readonly string[];
@@ -80,7 +84,7 @@ export function composeRubric(cell: Pick<ForgeCellData, "code" | "flujo" | "gate
     .flatMap((r) => (r.length <= RUBRICA_MAX_LINEA ? [{ texto: r, piezas: [r] }] : group("", " ", r.split(/(?<=[.;!?])\s+/), descartados)));
   const todas = [
     ...gate,
-    ...group("Exigencia: ", " · ", CRITERIOS_POR_TIPO[cellTipo(cell)], descartados),
+    ...group("Exigencia: ", " · ", [...CRITERIOS_POR_TIPO[cellTipo(cell)], ...(cell.flujo === "gameday" ? [CRITERIO_TANTEO] : [])], descartados),
     ...group("Misión: ", " · ", parts.mision, descartados),
     ...group("Defensa: ", " · ", parts.defensa, descartados),
     ...group("Entrega: ", " · ", parts.flujo ?? [], descartados),
