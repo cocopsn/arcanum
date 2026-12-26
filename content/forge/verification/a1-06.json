@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-06",
- "sha10": "1b843d87df",
+ "sha10": "3618e9b1d2",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,7 +13,7 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a1-06-code-ciclo",
@@ -27,7 +27,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 47
+   "ms": 43
   },
   {
    "id": "a1-06-ret-menor-orden",
@@ -41,7 +41,7 @@
    "tipo": "retencion",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 47
+   "ms": 40
   }
  ],
  "resumen": {

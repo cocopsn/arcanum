@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-01",
- "sha10": "d390a107ee",
+ "sha10": "2b42078a8c",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a2-01-code-suma-cero",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 49
+   "ms": 43
   }
  ],
  "resumen": {

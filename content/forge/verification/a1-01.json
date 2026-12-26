@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-01",
- "sha10": "c26635c82e",
+ "sha10": "351cb60349",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,7 +13,7 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 5
+   "ms": 3
   },
   {
    "id": "a1-01-contra-primera",
@@ -34,7 +34,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 140
+   "ms": 118
   },
   {
    "id": "a1-01-mut-frontera",

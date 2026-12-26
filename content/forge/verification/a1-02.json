@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A1-02",
- "sha10": "7c7bd17172",
+ "sha10": "eec9c775c1",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "desvanecido",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a1-02-forense-dedupe",
    "tipo": "forense",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 73
+   "ms": 69
   },
   {
    "id": "a1-02-code-conciliar",
@@ -34,7 +34,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 45
+   "ms": 43
   }
  ],
  "resumen": {

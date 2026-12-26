@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-08",
- "sha10": "417200ceac",
+ "sha10": "f08ac8aea3",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,35 +13,35 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a2-08-code-frecuentes",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 51
+   "ms": 56
   },
   {
    "id": "a2-08-sql-categorias",
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 70
+   "ms": 48
   },
   {
    "id": "a2-08-code-mediana",
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 6
+   "ms": 2
   },
   {
    "id": "a2-08-code-mediana",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 68
+   "ms": 37
   }
  ],
  "resumen": {

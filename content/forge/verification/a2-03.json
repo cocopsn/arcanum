@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "A2-03",
- "sha10": "523e0a19cb",
+ "sha10": "f7b02fbd14",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,28 +13,28 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "a2-03-code-componentes",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 73
+   "ms": 40
   },
   {
    "id": "a2-03-code-rupturas",
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 4
+   "ms": 3
   },
   {
    "id": "a2-03-code-rupturas",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 65
+   "ms": 38
   }
  ],
  "resumen": {

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "S1-02",
- "sha10": "58cffc30b9",
+ "sha10": "c17d664f38",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 63
+   "ms": 50
   },
   {
    "id": "s1-02-sql-sin-pago",
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 71
+   "ms": 58
   }
  ],
  "resumen": {

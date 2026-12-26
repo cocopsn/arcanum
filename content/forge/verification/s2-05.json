@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "S2-05",
- "sha10": "19c6592a6c",
+ "sha10": "86b775c817",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "s2-05-sql-estado-actual",
    "tipo": "sql",
    "lenguaje": "sql",
    "resultado": "paso",
-   "ms": 59
+   "ms": 48
   }
  ],
  "resumen": {
