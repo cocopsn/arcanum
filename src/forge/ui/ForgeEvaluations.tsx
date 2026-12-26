@@ -15,7 +15,8 @@ export function isPendingItem(it: Pick<ForgeBankItem, "id">, pendientes: readonl
   return pendientes.includes(it.id);
 }
 
-export function ForgeEvaluations({ code, cellId, readModel }: { code: string; cellId: string; readModel: FlowProps["readModel"] }) {
+/** `sinCalentamiento`: the cell flow already shows the first prediction as its warm-up, so it is not listed again. */
+export function ForgeEvaluations({ code, cellId, readModel, sinCalentamiento }: { code: string; cellId: string; readModel: FlowProps["readModel"]; sinCalentamiento?: boolean }) {
   const [bank, setBank] = useState<{ items: ForgeBankItem[]; pendientes: string[] } | null | "cargando">("cargando");
   const [open, setOpen] = useState<ForgeBankItem | null>(null);
   useEffect(() => {
@@ -34,7 +35,8 @@ export function ForgeEvaluations({ code, cellId, readModel }: { code: string; ce
   }, [code]);
   if (bank === "cargando") return <p className="text-[12px] text-text-muted">Cargando el banco…</p>;
   if (!bank) return <p className="text-[12px] text-text-muted">Banco no descargado · requiere conexión una vez</p>;
-  const items = bank.items.filter(isSelectable);
+  const calentamiento = sinCalentamiento ? bank.items.find((i) => i.type === "prediccion" && !bank.pendientes.includes(i.itemId)) : undefined;
+  const items = bank.items.filter((i) => isSelectable(i) && i !== calentamiento);
   if (open && isSelectable(open)) {
     const Runner = RUNNERS[open.type as RunnerType];
     return <Runner item={open} cellCode={code} cellId={cellId} readModel={readModel} onClose={() => setOpen(null)} />;

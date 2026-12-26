@@ -66,9 +66,11 @@ export default function OntologyForge(props: FlowProps) {
           )}
         </>
       )}
-      <button type="button" onClick={onClose}>
-        Cerrar
-      </button>
+      {!props.embebido && (
+        <button type="button" onClick={onClose}>
+          Cerrar
+        </button>
+      )}
     </section>
   );
 }

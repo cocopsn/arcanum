@@ -4,7 +4,7 @@ import type { PendingAiRM } from "@/core/read-model";
 import { buildForgeJudgeContext, FORGE_QUEUE_MOTIVOS, invokeForge, mintTargetFor, slugForCode, type ForgeInvokeResult, type ForgeJudgeContext, type ForgeJudgeReply } from "@/forge/ai";
 import type { ForgeApoyo, ForgeScope, ForgeVerdictKind } from "@/forge/ai-port";
 import type { ForgeBankItem, ForgeItemOf } from "@/forge/bank/registry";
-import { ensureForgeBank, loadForgeBankItems, loadForgeRoute, type EnsureBankResult } from "@/forge/loaders";
+import { ensureForgeBank, loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute, type EnsureBankResult, type ForgeBankRubrics } from "@/forge/loaders";
 import type { ForgeRouteData } from "@/forge/route-data";
 
 // THE FORGE QUEUE DRAIN (design §10.6, D6 M2). One queued `ai.queued { kind: "forge" }` is rebuilt from the log
@@ -42,6 +42,7 @@ export interface ForgeDrainDeps {
   loadRoute: (slug: string) => Promise<ForgeRouteData | null>;
   loadBankItems: (code: string) => Promise<{ items: ForgeBankItem[]; pendientes: string[] } | null>;
   ensureBank: (code: string) => Promise<EnsureBankResult>;
+  loadRubrics?: (code: string) => Promise<ForgeBankRubrics | null>;
   invoke: (ctx: ForgeJudgeContext) => Promise<ForgeInvokeResult>;
 }
 
@@ -49,6 +50,7 @@ export const defaultDrainDeps: Omit<ForgeDrainDeps, "events" | "fire"> = {
   loadRoute: loadForgeRoute,
   loadBankItems: loadForgeBankItems,
   ensureBank: ensureForgeBank,
+  loadRubrics: loadForgeBankRubrics,
   invoke: invokeForge,
 };
 
@@ -81,8 +83,34 @@ function bankGiro(bank: { items: ForgeBankItem[]; pendientes: string[] }): { tex
   return g ? { texto: g.statement } : null;
 }
 
-/** Rebuild and judge one queued Forge submission. Never throws on an expected condition. */
-export async function drainForgeItem(p: PendingAiRM, deps: ForgeDrainDeps, now = Date.now()): Promise<DrainResult> {
+/** Submissions being judged right now: «Pedir veredicto» and the automatic queue drain reach the same item. */
+const inFlight = new Map<string, Promise<DrainResult>>();
+
+/** Rebuild and judge one queued Forge submission, once. Never throws on an expected condition. */
+export function drainForgeItem(p: PendingAiRM, deps: ForgeDrainDeps, now = Date.now()): Promise<DrainResult> {
+  const running = inFlight.get(p.queueId);
+  if (running) return running;
+  const run = judgeForgeItem(p, deps, now).finally(() => inFlight.delete(p.queueId));
+  inFlight.set(p.queueId, run);
+  return run;
+}
+
+/** The record that already resolved this queue id, if any. */
+function resolvedBy(events: ArcanumEvent[], queueId: string): DrainResult | null {
+  for (const e of events) {
+    if (e.type !== "gate.evaluated" && e.type !== "evidence.recorded") continue;
+    const q = e.payload as Record<string, unknown>;
+    if (q.queueId !== queueId) continue;
+    if (e.type === "gate.evaluated") return { outcome: "resolved", eventId: e.id, kind: "gate" };
+    if (q.phase === "veredicto") return { outcome: "resolved", eventId: e.id, kind: "evidence" };
+    if (q.phase === "invalida") return { outcome: "resolved", eventId: e.id, kind: "invalida", motivo: String((q.data as { motivo?: unknown } | null)?.motivo ?? "") };
+  }
+  return null;
+}
+
+async function judgeForgeItem(p: PendingAiRM, deps: ForgeDrainDeps, now: number): Promise<DrainResult> {
+  const done = resolvedBy(await deps.events(), p.queueId);
+  if (done) return done;
   const input = (p.input ?? {}) as unknown as ForgeQueuedInput;
   const refs = { goalId: p.goalId, moduleId: p.moduleId };
   const keep = (motivo: string): DrainResult => {
@@ -136,6 +164,8 @@ export async function drainForgeItem(p: PendingAiRM, deps: ForgeDrainDeps, now =
     retencion,
     respuesta: input.respuesta,
     local: input.local,
+    bankItems: bank.items.filter((i) => !bank!.pendientes.includes(i.itemId)),
+    rubricas: (await deps.loadRubrics?.(cell.code)) ?? null,
   });
   if ("error" in built) return invalida(built.error);
 

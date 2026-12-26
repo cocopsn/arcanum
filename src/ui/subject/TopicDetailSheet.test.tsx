@@ -45,3 +45,22 @@ describe("TopicDetailSheet — fog-of-war is FAIL-CLOSED uniformly across the 4 
     await db.delete();
   }, TEST_TIMEOUT);
 });
+
+describe("TopicDetailSheet — a Forge cell is one flow, not a stack", () => {
+  const forge = SPINES.find((s) => s.goalTitle === "Engineering Forge")!;
+  it("F0-01 shows its entregable and no generic activity, second evaluator or «maestría»", async () => {
+    const db = createDb(`forge-one-${Math.random()}`);
+    render(
+      <ArcanumProvider db={db}>
+        <TopicDetailSheet moduleId={forge.cells[0]!.id} accent="#ffffff" onClose={() => {}} />
+      </ArcanumProvider>,
+    );
+    await waitFor(() => expect(screen.getByText("Cómo se juzga")).toBeInTheDocument(), { timeout: LOAD_TIMEOUT });
+    const text = document.body.textContent ?? "";
+    for (const s of ["Evaluación adversarial", "Ejercicios · Fase 2", "Sin libro", "Lectura profunda", "¿Cuánto tiempo tienes", "Repaso ·", "maestría", "Iniciar tópico", "El reto va primero", "Ejercicios de código"]) {
+      expect(text, s).not.toContain(s);
+    }
+    expect(text).toContain("no dominada");
+    await db.delete();
+  }, TEST_TIMEOUT);
+});

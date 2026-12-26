@@ -3,6 +3,7 @@ import { retrievability } from "@/core/mastery";
 import { msToDays } from "@/core/time";
 import { prereqsOf } from "@/core/roadmap";
 import { contentForModule } from "@/lib/subject-content";
+import type { ForgeWork } from "@/forge/model/cell-work";
 
 // RAG retrieval for the per-module tutor (Bloque 6, Kee pattern). Local-first: the
 // context is RETRIEVED from the projected read-model (notes, mastery, prereqs, topic)
@@ -27,11 +28,23 @@ export interface TutorContext {
   prereqTitles: string[];
   /** the user's own notes for this module — the retrieval core of the RAG */
   notes: TutorNote[];
+  /** Forge cells only: the mission, its criteria and everything the learner has done in the cell */
+  trabajo?: TutorWork;
+  dominada?: boolean;
+  falta?: string;
 }
+
+export type TutorWork = ForgeWork & { mision: string; defensa: string; criterios: string[] };
 
 const EXCERPT = 280;
 
-export function buildTutorContext(rm: ReadModel, moduleId: string, question: string, nowMs: number): TutorContext | null {
+export function buildTutorContext(
+  rm: ReadModel,
+  moduleId: string,
+  question: string,
+  nowMs: number,
+  forge?: { trabajo: TutorWork; dominada: boolean; falta: string },
+): TutorContext | null {
   const m = rm.modules.find((x) => x.id === moduleId);
   if (!m) return null;
   const nowDays = msToDays(nowMs);
@@ -55,8 +68,10 @@ export function buildTutorContext(rm: ReadModel, moduleId: string, question: str
     topicSummary: content?.summary ?? null,
     sources: content?.sourceUrls ?? [],
     status: m.status,
-    masteryPct: Math.round(retrievability(m.S, m.lastReinforcedDays, nowDays) * 100),
+    // a Forge cell is dominated only by an approved verdict: the time-based retention is not mastery there
+    masteryPct: forge ? (forge.dominada ? 100 : 0) : Math.round(retrievability(m.S, m.lastReinforcedDays, nowDays) * 100),
     prereqTitles,
     notes,
+    ...(forge ?? {}),
   };
 }

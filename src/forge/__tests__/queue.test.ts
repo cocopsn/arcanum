@@ -107,6 +107,17 @@ describe("drainForgeItem — §10.6 outcomes", () => {
     expect(s.deps.invoke).not.toHaveBeenCalled();
   });
 
+  it("one delivery is judged once: two drains at the same time and a later one share one call and one verdict", async () => {
+    const s = setup({ bankOnDevice: true, ensureOk: true });
+    const p = s.pending("0190a000-0000-7000-8000-000000000009");
+    const [a, b] = await Promise.all([drainForgeItem(p, s.deps), drainForgeItem(p, s.deps)]);
+    const c = await drainForgeItem(p, s.deps);
+    expect(s.deps.invoke, "el mismo envío llamó más de una vez al evaluador").toHaveBeenCalledTimes(1);
+    expect(s.log.filter((e) => e.type === "gate.evaluated"), "el mismo envío dejó más de un veredicto").toHaveLength(1);
+    expect(b).toEqual(a);
+    expect(c).toEqual(a);
+  });
+
   it("a reply the §8.1 rule rejects is minted as NOT passed even if the model said passed", async () => {
     const s = setup({ bankOnDevice: true, ensureOk: true, invoke: { ok: true, data: { ...(PASS as { data: object }).data, capabilities: { sistemas: 2 } } as never } });
     await drainForgeItem(s.pending("0190a000-0000-7000-8000-000000000008"), s.deps);

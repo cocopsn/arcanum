@@ -17,7 +17,7 @@ type PrediccionItem = ForgeItemOf<"prediccion">;
 const meta = { fontFamily: "ui-monospace, monospace", fontSize: "0.7rem", letterSpacing: "0.12em", textTransform: "uppercase" as const, color: "#b9b9b9" };
 const pct = (x: number | null) => (x === null ? "—" : x.toFixed(2));
 
-export default function PrediccionRunner({ item, cellId, onClose }: RunnerProps) {
+export default function PrediccionRunner({ item, cellId, onClose, sinCerrar, onRegistrada }: RunnerProps & { sinCerrar?: boolean; onRegistrada?: () => void }) {
   const it = item as PrediccionItem;
   const { opciones, escala, correcta, justificacion } = it.data;
   const [elegida, setElegida] = useState<number | null>(null);
@@ -36,6 +36,7 @@ export default function PrediccionRunner({ item, cellId, onClose }: RunnerProps)
     try {
       const g = gradePrediction(it.data, { elegida, confianza });
       await record({ itemId: it.itemId, type: "prediccion", phase: "respuesta", outcome: g.correcto ? "correcto" : "incorrecto", data: { elegida, confianza }, source: "local" });
+      onRegistrada?.();
     } catch (e) {
       setStatus(`No se pudo registrar tu predicción: ${(e as Error).message}`);
     } finally {
@@ -81,9 +82,11 @@ export default function PrediccionRunner({ item, cellId, onClose }: RunnerProps)
           </p>
         </div>
       )}
-      <button type="button" onClick={onClose}>
-        Cerrar
-      </button>
+      {!sinCerrar && (
+        <button type="button" onClick={onClose}>
+          Cerrar
+        </button>
+      )}
     </section>
   );
 }

@@ -4,10 +4,13 @@
 // the route fiche (routes/*.json): it never reads pilots.json, so the reserved content of a pilot (hidden facts of
 // an interview, a reserved variation) is never painted before its event (D12, CA-40). Every state is text + glyph.
 import { useCallback, useEffect, useState } from "react";
-import { useArcanum } from "@/app/providers";
+import { useArcanum, useArcanumStore } from "@/app/providers";
+import type { ArcanumEvent } from "@/core/event";
+import { isMastered, prereqsOf } from "@/core/roadmap";
 import { FORGE_SPINE } from "@/lib/spines-forge";
 import { forgeCodeForCellId } from "@/forge/ids";
-import { ensureForgeBank, ensureForgeBook, loadForgeRoute, type EnsureResult } from "@/forge/loaders";
+import { ensureForgeBank, ensureForgeBook, loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute, type EnsureResult } from "@/forge/loaders";
+import { forgeCellProgress, hasForgeFlow } from "@/forge/model/cell-progress";
 import { ForgeEvaluations } from "@/forge/ui/ForgeEvaluations";
 import { forgeCellState } from "@/forge/model/console-stats";
 import { FLOWS } from "@/forge/ui/flows/registry";
@@ -29,8 +32,9 @@ const ACCESO: Record<string, string> = {
 
 type BookState = { kind: "cargando" } | EnsureResult;
 
-export function ForgeCellPanel({ moduleId }: { moduleId: string }) {
+export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: string; onTutor?: () => void; onCodigo?: (codigo: boolean) => void }) {
   const readModel = useArcanum((s) => s.readModel);
+  const store = useArcanumStore();
   const code = forgeCodeForCellId(moduleId);
   const spineCell = FORGE_SPINE.cells.find((c) => c.id === moduleId);
   const slug = spineCell?.pathSlug ?? FORGE_SPINE.paths[0]!.slug;
@@ -38,10 +42,41 @@ export function ForgeCellPanel({ moduleId }: { moduleId: string }) {
   const [book, setBook] = useState<BookState>({ kind: "cargando" });
   const [row, setRow] = useState<BookRow | null>(null);
   const [reading, setReading] = useState(false);
-  const [flowOpen, setFlowOpen] = useState(false);
+  const [events, setEvents] = useState<ArcanumEvent[] | null>(null);
+  const [tieneGiro, setTieneGiro] = useState(false);
   const [bankNote, setBankNote] = useState<string | null>(null);
   const byId = new Map(readModel.modules.map((m) => [m.id, m]));
   const sealed = forgeCellState(byId.get(moduleId), readModel, byId) === "sellado";
+
+  useEffect(() => {
+    let cancel = false;
+    void store.getState().getEvents().then((all) => {
+      if (!cancel) setEvents(all);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [store, readModel]);
+
+  // the bank goes to the device before any flow reads its items (§6.3); a failure keeps its reason visible
+  useEffect(() => {
+    if (!code) return;
+    let cancel = false;
+    void (async () => {
+      const r = await ensureForgeBank(code);
+      const bank = await loadForgeBankItems(code);
+      const rubrics = bank ? await loadForgeBankRubrics(code) : null;
+      if (cancel) return;
+      setBankNote(r.ok || r.reason === "desconocido" ? null : r.reason === "invalido" ? "Banco inválido en esta versión" : "Banco no descargado · requiere conexión una vez");
+      setTieneGiro(!!bank?.items.some((i) => i.type === "giro" && !bank.pendientes.includes(i.itemId)));
+      onCodigo?.(!!rubrics?.codigo);
+    })();
+    return () => {
+      cancel = true;
+    };
+    // onCodigo is a state setter of the sheet
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   useEffect(() => {
     let cancel = false;
@@ -77,6 +112,15 @@ export function ForgeCellPanel({ moduleId }: { moduleId: string }) {
   if (!code) return null;
   const cell: ForgeCellData | undefined = route && route !== "cargando" ? route.cells.find((c) => c.code === code) : undefined;
 
+  const progress = cell && events ? forgeCellProgress(readModel, events, cell, { tieneGiro }) : null;
+  const dominada = progress?.paso === "dominada";
+  const flujo = !!cell && !sealed && hasForgeFlow(cell.flujo);
+  const previas = sealed
+    ? prereqsOf(moduleId, readModel.edges)
+        .map((id) => byId.get(id))
+        .filter((m): m is NonNullable<typeof m> => !!m && !m.archived && !isMastered(m))
+    : [];
+
   return (
     <section className="mt-3 space-y-3" aria-label={`Expediente ${code}`} data-forge-cell-panel={code}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -92,64 +136,52 @@ export function ForgeCellPanel({ moduleId }: { moduleId: string }) {
         </p>
       )}
 
-      {cell && (
+      {/* state and what is missing */}
+      {sealed ? (
+        <div className="border border-dashed border-[var(--forge-control)] p-3 text-[13px] text-text" data-forge-sellada="">
+          <p className="forge-label text-[12px]">⊘ Territorio sellado</p>
+          {previas.map((p) => {
+            const previa = route && route !== "cargando" ? route.cells.find((c) => c.id === p.id) : undefined;
+            const falta = previa && events ? forgeCellProgress(readModel, events, previa).falta : [];
+            return (
+              <div key={p.id} className="mt-2">
+                <p>Se abre cuando «{p.title}» tenga un veredicto aprobado.</p>
+                {falta.length > 0 && (
+                  <ul className="mt-1 list-disc pl-5 text-text-muted">
+                    {falta.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : progress ? (
+        <div className="border border-[var(--forge-control)] p-3 text-[13px] text-text" data-forge-estado={progress.paso}>
+          <p className="forge-label text-[12px]">{dominada ? "✓ Dominada" : "No dominada"}</p>
+          {dominada && <p>Ya se abrió: {progress.siguientes.join(" · ") || "era la última celda de su ruta"}.</p>}
+          {!dominada && flujo && <p>Lo siguiente: {progress.falta[0]}.</p>}
+          {!dominada && !flujo && progress.falta.map((f) => <p key={f}>{f}.</p>)}
+        </div>
+      ) : null}
+
+      {/* the cell's flow (§5.2, §9.5), right here: never on a sealed cell (fail-closed fog-of-war) */}
+      {bankNote && <p className="text-[12px] text-text-muted">{bankNote}</p>}
+      {flujo && cell && route && route !== "cargando" && (
+        <FlowHost
+          key={moduleId}
+          flujo={cell.flujo}
+          // the `mision` flow opened straight from the cell closes the cell's own gate (§9.5 closing rule)
+          props={{ cellCode: code, cellId: moduleId, route, readModel, kind: cell.flujo === "mision" ? closingMount(cell.compuerta)?.kind : undefined, onClose: () => {}, embebido: true, onTutor }}
+        />
+      )}
+
+      {/* a cell without a working flow still says what it asks for */}
+      {cell && !flujo && (
         <>
-          <div className="flex flex-wrap gap-1.5">
-            <Chip>naturaleza · {NATURALEZA[cell.naturaleza.valor] ?? cell.naturaleza.valor}</Chip>
-            <Chip>{cell.alcance === "local+nativa" ? labels.alcance.localNativa : labels.alcance.local}</Chip>
-            {cell.requireEnglish && <Chip>en inglés</Chip>}
-          </div>
-          {route && route !== "cargando" && route.header.entradaRecomendada.length > 0 && (
-            <p className="text-[12px] text-text-muted">
-              <span className="forge-label mr-1 text-[10px]">Entrada recomendada</span>
-              {route.header.entradaRecomendada.join(" · ")}
-            </p>
-          )}
-          <Field label="Foco" text={cell.ficha.foco} />
-          <Field label="Resultado" text={cell.ficha.resultado} />
           <Field label="Misión" text={cell.ficha.mision} />
           <Field label="Defensa" text={cell.ficha.defensa} />
-          <Field label="Transferencia" text={cell.ficha.transferencia} />
-          {cell.capacidades.length > 0 && (
-            <div>
-              <div className="forge-label text-[10px] text-text-muted">Capacidades esenciales</div>
-              <p className="mt-0.5 text-[12px] text-text">{cell.capacidades.join(" · ")}</p>
-            </div>
-          )}
-          {cell.criticas.length > 0 && (
-            <div>
-              <div className="forge-label text-[10px] text-text-muted">Condiciones críticas</div>
-              <ul className="mt-0.5 space-y-0.5">
-                {cell.criticas.map((c) => (
-                  <li key={c.id} className="text-[12px] leading-snug text-text">
-                    <Glyph name="right" size={9} className="mr-1 inline-block" />
-                    {c.texto}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {cell.ficha.fuentes.length > 0 && (
-            <div>
-              <div className="forge-label text-[10px] text-text-muted">Fuentes</div>
-              <ul className="mt-0.5 space-y-1">
-                {cell.ficha.fuentes.map((f, i) => (
-                  <li key={`${f.url}-${i}`} className="text-[12px] leading-snug">
-                    <a href={f.url} target="_blank" rel="noopener noreferrer" className="break-words text-text underline underline-offset-2">
-                      {f.etiqueta || f.url}
-                    </a>
-                    {ACCESO[f.acceso] && <span className="ml-1 text-[11px] text-text-muted">· {ACCESO[f.acceso]}</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {cell.usadoEn && cell.usadoEn.length > 0 && (
-            <p className="text-[12px] text-text-muted">
-              <span className="forge-label mr-1 text-[10px]">Usado en</span>
-              {cell.usadoEn.join(" · ")}
-            </p>
-          )}
         </>
       )}
 
@@ -187,38 +219,55 @@ export function ForgeCellPanel({ moduleId }: { moduleId: string }) {
         )}
       </div>
 
-      {/* the cell's flow (§5.2, §9.5): never offered on a sealed cell (fail-closed fog-of-war) */}
-      {cell && route && route !== "cargando" && !sealed && (
-        <div className="border border-[rgba(255,255,255,0.12)] p-3">
-          <div className="forge-label text-[10px] text-text-muted">Misión de la celda</div>
-          <button
-            type="button"
-            onClick={() => {
-              // the bank goes to the device before any flow reads its items (§6.3); a failure keeps its reason visible
-              void ensureForgeBank(code).then((r) => setBankNote(r.ok || r.reason === "desconocido" ? null : r.reason === "invalido" ? "Banco inválido en esta versión" : "Banco no descargado · requiere conexión una vez"));
-              setFlowOpen(true);
-            }}
-            className="mt-1 min-h-11 w-full border border-[var(--forge-text)] px-3 text-[13px] text-text"
-          >
-            <Glyph name="right" size={11} className="mr-1.5 inline-block" />
-            Abrir la misión
-          </button>
-          {bankNote && <p className="mt-1 text-[12px] text-text-muted">{bankNote}</p>}
-        </div>
-      )}
-      {flowOpen && cell && route && route !== "cargando" && !sealed && (
-        <FlowHost
-          flujo={cell.flujo}
-          // the `mision` flow opened straight from the cell closes the cell's own gate (§9.5 closing rule)
-          props={{ cellCode: code, cellId: moduleId, route, readModel, kind: cell.flujo === "mision" ? closingMount(cell.compuerta)?.kind : undefined, onClose: () => setFlowOpen(false) }}
-        />
+      {cell && (
+        <details className="border border-[rgba(255,255,255,0.12)] p-3" data-forge-contexto="">
+          <summary className="min-h-11 cursor-pointer text-[13px] text-text">Contexto de la celda</summary>
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              <Chip>naturaleza · {NATURALEZA[cell.naturaleza.valor] ?? cell.naturaleza.valor}</Chip>
+              <Chip>{cell.alcance === "local+nativa" ? labels.alcance.localNativa : labels.alcance.local}</Chip>
+              {cell.requireEnglish && <Chip>en inglés</Chip>}
+            </div>
+            {route && route !== "cargando" && route.header.entradaRecomendada.length > 0 && (
+              <p className="text-[12px] text-text-muted">
+                <span className="forge-label mr-1 text-[10px]">Entrada recomendada</span>
+                {route.header.entradaRecomendada.join(" · ")}
+              </p>
+            )}
+            <Field label="Foco" text={cell.ficha.foco} />
+            <Field label="Resultado" text={cell.ficha.resultado} />
+            <Field label="Transferencia" text={cell.ficha.transferencia} />
+            {cell.ficha.fuentes.length > 0 && (
+              <div>
+                <div className="forge-label text-[10px] text-text-muted">Fuentes</div>
+                <ul className="mt-0.5 space-y-1">
+                  {cell.ficha.fuentes.map((f, i) => (
+                    <li key={`${f.url}-${i}`} className="text-[12px] leading-snug">
+                      <a href={f.url} target="_blank" rel="noopener noreferrer" className="break-words text-text underline underline-offset-2">
+                        {f.etiqueta || f.url}
+                      </a>
+                      {ACCESO[f.acceso] && <span className="ml-1 text-[11px] text-text-muted">· {ACCESO[f.acceso]}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {cell.usadoEn && cell.usadoEn.length > 0 && (
+              <p className="text-[12px] text-text-muted">
+                <span className="forge-label mr-1 text-[10px]">Usado en</span>
+                {cell.usadoEn.join(" · ")}
+              </p>
+            )}
+          </div>
+        </details>
       )}
 
       {cell && !sealed && (
-        <div className="border border-[rgba(255,255,255,0.12)] p-3" data-forge-evaluations={code}>
-          <div className="forge-label text-[10px] text-text-muted">Evaluaciones</div>
-          <ForgeEvaluations code={code} cellId={moduleId} readModel={readModel} />
-        </div>
+        <details className="border border-[rgba(255,255,255,0.12)] p-3" data-forge-evaluations={code}>
+          <summary className="min-h-11 cursor-pointer text-[13px] text-text">Práctica opcional</summary>
+          <p className="text-[12px] text-text-muted">No cuenta para dominar la celda.</p>
+          <ForgeEvaluations code={code} cellId={moduleId} readModel={readModel} sinCalentamiento={flujo && cell.flujo === "mision"} />
+        </details>
       )}
 
       {reading && row && <BookReader book={row} onClose={() => setReading(false)} />}
