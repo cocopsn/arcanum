@@ -1,32 +1,43 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useArcanum } from "@/app/providers";
+import { useArcanum, useArcanumStore } from "@/app/providers";
 import { useActions } from "@/ui/use-actions";
 import { useFocusTrap } from "@/ui/use-focus-trap";
 import { readableAccent } from "@/lib/accent";
 import { buildTutorContext } from "@/lib/tutor";
 import { askTutor } from "@/sync/ai";
+import { isForgeCellId } from "@/forge/ids";
+
+export const PREGUNTA_RETRO =
+  "Dame retroalimentación de lo que llevo en esta celda: qué está bien, qué falta para cada criterio y qué haría primero.";
 
 type Phase = "ask" | "thinking" | "draft" | "unavailable";
 
 export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; accent: string; onClose: () => void }) {
   const readModel = useArcanum((s) => s.readModel);
   const { createNote } = useActions();
+  const store = useArcanumStore();
+  const forge = isForgeCellId(moduleId);
   const [question, setQuestion] = useState("");
   const [phase, setPhase] = useState<Phase>("ask");
   const [draft, setDraft] = useState("");
   const [provider, setProvider] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [sinTrabajo, setSinTrabajo] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const mod = readModel.modules.find((m) => m.id === moduleId) ?? null;
 
   useFocusTrap(panelRef);
 
-  async function ask() {
-    if (!question.trim() || !mod) return;
+  async function ask(texto: string = question) {
+    if (!texto.trim() || !mod) return;
     setPhase("thinking");
-    const ctx = buildTutorContext(readModel, moduleId, question, Date.now());
+    const extra = forge
+      ? await import("@/forge/tutor-work").then(async (m) => m.forgeTutorExtra(moduleId, readModel, await store.getState().getEvents())).catch(() => null)
+      : null;
+    setSinTrabajo(forge && !extra);
+    const ctx = buildTutorContext(readModel, moduleId, texto, Date.now(), extra ?? undefined);
     const reply = ctx ? await askTutor(ctx) : null;
     if (!reply) {
       setPhase("unavailable");
@@ -76,12 +87,27 @@ export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; ac
             </h2>
             <p className="mt-1 text-[13px] text-text-muted">
               Adversarial a propósito: no te regala la respuesta — te empuja al primer principio con tu contexto y tus notas.
+              {forge && " Ve tu entrega, tu borrador, tu predicción, tus notas y tus muros de esta celda."}
             </p>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="tap grid shrink-0 place-items-center text-2xl leading-none text-text-faint transition hover:text-text">
             ×
           </button>
         </div>
+
+        {forge && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuestion(PREGUNTA_RETRO);
+              void ask(PREGUNTA_RETRO);
+            }}
+            disabled={phase === "thinking"}
+            className="min-h-11 rounded-[var(--r-sm)] border border-line px-4 text-sm text-text transition hover:brightness-125 disabled:opacity-40"
+          >
+            Dame retro de mi trabajo
+          </button>
+        )}
 
         <textarea
           value={question}
@@ -100,6 +126,12 @@ export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; ac
         >
           {phase === "thinking" ? "Pensando…" : "Preguntar"}
         </button>
+
+        {sinTrabajo && phase !== "ask" && (
+          <p role="alert" className="text-[13px] leading-relaxed text-text">
+            No se pudo leer tu trabajo de esta celda: el tutor responde sin verlo. Vuelve a preguntar para intentarlo otra vez.
+          </p>
+        )}
 
         {phase === "unavailable" && (
           <p role="status" aria-live="polite" className="text-[13px] leading-relaxed text-text-faint">

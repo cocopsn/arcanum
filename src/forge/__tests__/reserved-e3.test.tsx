@@ -4,6 +4,7 @@ vi.mock("@/app/providers", async () => (await import("@/forge/__tests__/helpers/
 vi.mock("@/forge/ai-port", async () => (await import("@/forge/__tests__/helpers/flow-envelope")).aiPortMock);
 vi.mock("@/forge/loaders", () => ({
   loadForgeBankItems: async () => ({ items: [{ id: "x:f103-giro", kind: "forge", moduleId: null, itemId: "f103-giro", rol: "transferencia", title: "Giro", statement: "a mitad de la defensa se elimina una fuente de datos y debes reconciliar con la otra", source: "seed", type: "giro", data: { rubrica: ["r"] } }], pendientes: [] }),
+  loadForgeBankRubrics: async () => ({ mision: [], defensa: [], codigo: false }),
   ensureForgeBank: async () => ({ ok: true, refreshed: false, pendientes: [] }),
 }));
 import pilots from "@/forge/data/pilots.json";

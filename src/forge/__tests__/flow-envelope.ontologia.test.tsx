@@ -21,7 +21,7 @@ vi.mock("@/forge/ui/flows/mision", () => ({
 
 const CELL_ID = "cf000000-0000-4000-8000-0000000000b1";
 const ITEMS = (parseExercisesMd(bankMd([BLOCKS.ontologia], CELL_ID))?.exercises ?? []).filter((e): e is ForgeBankItem => e.kind === "forge");
-vi.mock("@/forge/loaders", () => ({ loadForgeBankItems: async () => ({ items: ITEMS, pendientes: [] }) }));
+vi.mock("@/forge/loaders", () => ({ loadForgeBankItems: async () => ({ items: ITEMS, pendientes: [] }), loadForgeBankRubrics: async () => null, ensureForgeBank: async () => ({ ok: true }) }));
 
 import OntologyForge from "@/forge/ui/flows/ontologia";
 

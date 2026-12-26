@@ -8,6 +8,7 @@ import { getDeviceId } from "@/lib/device";
 import type { ForgeItemOf } from "@/forge/bank/registry";
 import { CARDINALIDADES, ONTOLOGY_LIMITS, PROPIEDAD_TIPOS, parseOntologyModel, type OntologyModel } from "@/forge/bank/types/ontologia";
 import { verifyOntology, type OntologyFinding } from "@/forge/eval/ontology";
+import { ontologyDraftKey } from "@/forge/model/cell-work";
 
 // ONTOLOGY FORGE editor (design §9.3 l, §9.5). The learner models objects, links, actions and interfaces of the brief in
 // a STRUCTURED LIST (keyboard accessible, the main editor) next to a read-only CANVAS of the same OntologyModel. The
@@ -18,7 +19,7 @@ import { verifyOntology, type OntologyFinding } from "@/forge/eval/ontology";
 
 export type OntologyItem = ForgeItemOf<"ontologia">;
 
-export const draftKey = (cellId: string, itemId: string) => `arcanum_forge_ontologia:${cellId}:${itemId}`;
+export const draftKey = ontologyDraftKey;
 
 const EMPTY: OntologyModel = { objetos: [], links: [], acciones: [], interfaces: [] };
 

@@ -58,6 +58,7 @@ export function TopicDetailSheet({
   const [readerOpen, setReaderOpen] = useState(false);
   const [exercisesOpen, setExercisesOpen] = useState(false);
   const [hasCurated, setHasCurated] = useState(false);
+  const [forgeCodigo, setForgeCodigo] = useState(false);
 
   // resume: the open cell sheet survives a reload; a deliberate close clears (cleanups don't run
   // on reloads). Keyed remounts (cell → cell) clean the old id then write the new one.
@@ -97,6 +98,8 @@ export function TopicDetailSheet({
   const goalId = mod.goalId ?? "";
   const goalTitle = readModel.goals.find((g) => g.id === goalId)?.title ?? "";
   const sealed = status === "sealed";
+  // a Forge cell has its own single flow (ForgeCellPanel): none of the generic activities are stacked on it
+  const forge = isForgeCellId(moduleId);
 
   // unmet prerequisites (LIVE, not archived, not mastered) — derived from the log
   const blockers = sealed
@@ -172,7 +175,19 @@ export function TopicDetailSheet({
               {mod.title}
             </h2>
             <div className="mt-1 text-[11px] uppercase tracking-[0.16em] text-text-muted">
-              {STATUS_LABEL[status]} · maestría <span className="tnum" style={{ color: readableAccent(accent) }}>{Math.round(retrievability * 100)}%</span>
+              {forge ? (
+                mod.gatePassed ? (
+                  <>
+                    {STATUS_LABEL.completed} · dominada · retención <span className="tnum">{Math.round(retrievability * 100)}%</span>
+                  </>
+                ) : (
+                  <>{STATUS_LABEL[status]} · no dominada</>
+                )
+              ) : (
+                <>
+                  {STATUS_LABEL[status]} · maestría <span className="tnum" style={{ color: readableAccent(accent) }}>{Math.round(retrievability * 100)}%</span>
+                </>
+              )}
             </div>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="tap shrink-0 text-2xl leading-none text-text-faint transition hover:text-text">
@@ -180,9 +195,53 @@ export function TopicDetailSheet({
           </button>
         </div>
 
-        {/* ── Engineering Forge: the cell's expediente from its route fiche (lazy; design §14.5) ── */}
-        {isForgeCellId(moduleId) && <ForgeCellPanel moduleId={moduleId} />}
+        {/* ── Engineering Forge: the cell's expediente and flow from its route fiche (lazy; design §14.5) ── */}
+        {forge && (
+          <>
+            <ForgeCellPanel moduleId={moduleId} onTutor={() => setTutorOpen(true)} onCodigo={setForgeCodigo} />
+            {!sealed && (
+              <>
+                {((content && content.sourceUrls.length > 0) || forgeCodigo) && (
+                  <details className="mt-3 border border-line p-3" data-forge-apoyo="">
+                    <summary className="min-h-11 cursor-pointer text-[13px] text-text">Apoyo opcional</summary>
+                    <div className="space-y-3">
+                      {content && content.sourceUrls.length > 0 && (
+                        <>
+                          <button
+                            onClick={() => {
+                              audio.unlock();
+                              setLesson({ open: true, kind: "lesson" });
+                            }}
+                            className="min-h-11 w-full border border-line px-4 text-sm text-text"
+                          >
+                            Lección paso a paso
+                          </button>
+                          <SourceViewer cellTitle={mod.title} sources={[...content.sourceUrls, ...content.videos.map((v) => v.url)]} accent={accent} />
+                        </>
+                      )}
+                      {forgeCodigo && (
+                        <button onClick={() => setExercisesOpen(true)} className="min-h-11 w-full border border-line px-4 text-sm text-text">
+                          Ejercicios de código
+                        </button>
+                      )}
+                    </div>
+                  </details>
+                )}
+                <div className="mt-4 flex flex-wrap items-center gap-x-5">
+                  <button onClick={() => setTutorOpen(true)} className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-text">
+                    Preguntar al tutor
+                  </button>
+                  <button onClick={() => setNotesOpen(true)} className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-text-muted">
+                    Notas · {noteCount}
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
 
+        {forge ? null : (
+          <>
         {/* ── NATURE — structural: it decides which gate you'll face (defend vs. direct+audit) ── */}
         {(() => {
           const stance = NATURE_STANCE[mod.nature ?? "a_mano"];
@@ -413,6 +472,8 @@ export function TopicDetailSheet({
                 Notas · {noteCount}
               </button>
             </div>
+          </>
+        )}
           </>
         )}
       </div>

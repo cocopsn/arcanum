@@ -54,3 +54,6 @@ yarn-error.log*
 
 .vercel
 .env*
+
+# salidas del e2e de Forge
+e2e/.out/

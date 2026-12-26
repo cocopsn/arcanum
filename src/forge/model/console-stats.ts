@@ -29,7 +29,8 @@ export function forgeCellState(m: ModuleRM | undefined, readModel: ReadModel, by
     if (s === "completed" || s === "started") return "observado";
     return s === "sealed" ? "sellado" : "disponible";
   }
-  if (s === "completed") return "dominado";
+  // an approved verdict dominates even while the status is still «started» (module.started never closes it)
+  if (m.gatePassed || s === "completed") return "dominado";
   if (s === "started") return "en-curso";
   if (s === "available") return "disponible";
   return "sellado";

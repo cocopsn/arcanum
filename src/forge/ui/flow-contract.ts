@@ -22,6 +22,10 @@ export interface FlowProps {
   /** artifact mode: ids of the evidence.recorded that are the artifact */
   attachments?: { eventIds: string[] };
   onClose: () => void;
+  /** mounted inside the cell sheet: no «Cerrar» of its own */
+  embebido?: boolean;
+  /** opens the tutor of the cell */
+  onTutor?: () => void;
 }
 
 /** Text of every stub surface and of every pending item (§6.3, §22.5). */

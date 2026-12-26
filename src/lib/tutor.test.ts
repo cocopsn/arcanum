@@ -35,3 +35,27 @@ describe("buildTutorContext — local-first RAG retrieval", () => {
     expect(buildTutorContext(rm, "ghost", "q", D0)).toBeNull();
   });
 });
+
+describe("buildTutorContext · Forge cell work", () => {
+  const rm = project([
+    makeEvent("module.upserted", { title: "F0-01", prereqs: [], kind: "mission" }, { ts: 1, deviceId: "d", goalId: "g", moduleId: "m1" }),
+    makeEvent("module.started", {}, { ts: 2, deviceId: "d", goalId: "g", moduleId: "m1" }),
+  ]);
+  const trabajo = {
+    notas: [{ titulo: "n", texto: "MARCA-NOTA" }], muros: [], insights: [], practica: [],
+    entrega: { enfoque: "MARCA-ENTREGA" }, mision: "M", defensa: "D", criterios: ["C"],
+  };
+
+  it("sends the learner's work, and never calls the time-based retention mastery", () => {
+    const ctx = buildTutorContext(rm, "m1", "retro", 3, { trabajo, dominada: false, falta: "Te falta pedir el veredicto" })!;
+    expect(JSON.stringify(ctx)).toContain("MARCA-ENTREGA");
+    expect(JSON.stringify(ctx)).toContain("MARCA-NOTA");
+    expect(ctx.masteryPct).toBe(0);
+    expect(ctx.falta).toBe("Te falta pedir el veredicto");
+  });
+
+  it("is unchanged outside Forge", () => {
+    const ctx = buildTutorContext(rm, "m1", "retro", 3)!;
+    expect(Object.keys(ctx).sort()).toEqual(["masteryPct", "notes", "prereqTitles", "question", "sources", "status", "topicSummary", "topicTitle"]);
+  });
+});

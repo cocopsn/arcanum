@@ -1,6 +1,8 @@
 import { ENTREGA_KEYS, type ArcanumEvent, type EntregaKey } from "@/core/event";
 import { getSupabase } from "@/sync/client";
 import { FORGE_PATHS, forgePathCellCodes, type ForgePathSlug } from "@/forge/ids";
+import type { ForgeBankItem } from "@/forge/bank/registry";
+import { buildForgeWork, mencionaClinica, NOTA_CLINICA, realEntrega } from "@/forge/model/cell-work";
 import type { ForgeCellData, ForgeRouteData } from "@/forge/route-data";
 import type { ForgeApoyo, ForgeScope, ForgeVerdictKind } from "@/forge/ai-port";
 
@@ -57,6 +59,49 @@ export interface BuildContextArgs {
   retencion?: { enunciado: string; rubrica: string[] };
   respuesta?: string;
   local?: unknown;
+  /** the items of the cell's bank (statements of the prediction and the giro, for the notebook) */
+  bankItems?: ForgeBankItem[];
+  /** the rubrics of the bank's mission and defence productions */
+  rubricas?: { mision: string[]; defensa: string[] } | null;
+}
+
+const RUBRIC_MAX = 12;
+const RUBRIC_CHARS = 400;
+
+/** Whole criteria packed into entries of at most 400 characters (the Edge limit). Nothing is cut off: a single
+ *  criterion longer than an entry continues, under the same label, in the next one. */
+function packCriteria(label: string, criteria: string[]): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const c of criteria) {
+    const joined = cur ? `${cur} ${c}` : `${label}${c}`;
+    if (joined.length <= RUBRIC_CHARS) {
+      cur = joined;
+      continue;
+    }
+    if (cur) out.push(cur);
+    cur = `${label}${c}`;
+    while (cur.length > RUBRIC_CHARS) {
+      const space = cur.lastIndexOf(" ", RUBRIC_CHARS);
+      const at = space > label.length ? space : RUBRIC_CHARS;
+      out.push(cur.slice(0, at));
+      cur = `${label}${cur.slice(at).trimStart()}`;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** The cell's own rubric (without the two generic lines of §05) plus what the bank teaches to judge. */
+function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] {
+  const base = (cell.gate?.rubrica ?? []).filter((r) => !/^(Para aprobar|Escala)/.test(r));
+  const giroItem = a.bankItems?.find((i) => i.type === "giro");
+  const giroRubric = (giroItem?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
+  const tail = [...packCriteria("Defensa: ", a.rubricas?.defensa ?? []), ...packCriteria("Giro: ", giroRubric)];
+  const head = [...base, ...(a.rubricas?.mision ?? [])];
+  // one entry per criterion when they all fit; otherwise the mission's are packed too
+  const fits = head.length + tail.length <= RUBRIC_MAX && head.every((r) => r.length <= RUBRIC_CHARS);
+  return [...(fits ? head : packCriteria("", head)), ...tail].slice(0, RUBRIC_MAX);
 }
 
 function isApoyo(x: unknown): x is ForgeApoyo {
@@ -105,6 +150,9 @@ function clip(ctx: ForgeJudgeContext): ForgeJudgeContext {
   let size = JSON.stringify(ctx).length;
   if (size <= FORGE_CONTEXT_CLIP) return ctx;
   const ev = { ...ctx.evidence };
+  // the notebook is context: it goes before a single character of the delivery
+  delete ev.cuaderno;
+  size = JSON.stringify({ ...ctx, evidence: ev }).length;
   const entrega = ev.entrega && typeof ev.entrega === "object" ? { ...(ev.entrega as Record<string, string>) } : null;
   if (entrega) {
     while (size > FORGE_CONTEXT_CLIP) {
@@ -138,12 +186,21 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
     const entrega = completeEntrega(p.entrega);
     if (!entrega || !isApoyo(p.apoyo)) return { error: "entrega-pendiente" };
     apoyo = p.apoyo;
-    evidence.entrega = entrega;
+    evidence.entrega = realEntrega(entrega);
     if (a.giro) {
       const respuesta = giroAnswerAfter(a.events, a.cell.id, idx);
       if (!respuesta) return { error: "giro-pendiente" };
-      evidence.giro = { texto: a.giro.texto, respuesta };
+      evidence.giro = { texto: mencionaClinica(a.giro.texto) ? `${a.giro.texto}\n${NOTA_CLINICA}` : a.giro.texto, respuesta };
     }
+    const w = buildForgeWork(a.events, a.cell.id, a.bankItems);
+    const cuaderno = {
+      ...(w.prediccion ? { prediccion: w.prediccion } : {}),
+      ...(w.notas.length ? { notas: w.notas } : {}),
+      ...(w.muros.length ? { muros: w.muros } : {}),
+      ...(w.insights.length ? { insights: w.insights } : {}),
+      ...(w.practica.length ? { practica: w.practica } : {}),
+    };
+    if (Object.keys(cuaderno).length) evidence.cuaderno = cuaderno;
   } else {
     if (!isApoyo(a.apoyo)) return { error: "apoyo-pendiente" };
     apoyo = a.apoyo;
@@ -177,7 +234,7 @@ export function buildForgeJudgeContext(a: BuildContextArgs): { context: ForgeJud
       defensa: a.cell.ficha.defensa.slice(0, 4000),
       ...(a.cell.ficha.transferencia ? { transferencia: a.cell.ficha.transferencia.slice(0, 4000) } : {}),
     },
-    rubric: (a.cell.gate?.rubrica ?? []).slice(0, 12).map((r) => r.slice(0, 400)),
+    rubric: judgeRubric(a.cell, a),
     essential: a.cell.capacidades.slice(0, 8),
     critical: critical.slice(0, 12),
     scope: a.scope,

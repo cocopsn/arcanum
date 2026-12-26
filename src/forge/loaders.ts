@@ -175,6 +175,31 @@ export async function ensureForgeBank(code: string): Promise<EnsureBankResult> {
   return { ok: true, refreshed: true, pendientes: saved.bank.pendientes };
 }
 
+export interface ForgeBankRubrics {
+  /** rubric lines of the bank's `mision*` productions */
+  mision: string[];
+  /** rubric lines of the bank's `defensa*` productions */
+  defensa: string[];
+  /** the bank has at least one code exercise */
+  codigo: boolean;
+}
+
+/** What the judge and the cell flow need from the bank besides its Forge items; null without the bank. */
+export async function loadForgeBankRubrics(code: string): Promise<ForgeBankRubrics | null> {
+  if (!CODE.test(code)) return null;
+  const rows = await getBanksForModule(forgeCellId(code));
+  const row = rows.find((r) => r.source === "import") ?? rows.find((r) => r.source === "seed");
+  if (!row) return null;
+  const exercises = parseExercisesMd(row.md)?.exercises ?? [];
+  const of = (prefix: string) => exercises.flatMap((e) => (e.kind === "production" && e.itemId?.startsWith(prefix) ? e.rubric : []));
+  return { mision: of("mision"), defensa: of("defensa"), codigo: exercises.some((e) => e.kind === "code") };
+}
+
+/** Does the bank bring a challenge (giro) that can be answered? It is one of the things missing to dominate. */
+export function bankHasGiro(bank: { items: ForgeBankItem[]; pendientes: string[] } | null): boolean {
+  return !!bank?.items.some((i) => i.type === "giro" && !bank.pendientes.includes(i.itemId));
+}
+
 /** Items of the cell's bank and the ids of its pending items (§6.3); null when the bank is not on this device. */
 export async function loadForgeBankItems(code: string): Promise<{ items: ForgeBankItem[]; pendientes: string[] } | null> {
   if (!CODE.test(code)) return null;
