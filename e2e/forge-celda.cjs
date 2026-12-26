@@ -253,14 +253,14 @@ async function deliverAndAnswer(p, shots) {
   await f.getByRole("button", { name: "Responder al giro" }).click();
   await f.getByRole("button", { name: "Pedir veredicto" }).waitFor();
 }
-async function askTutor(p) {
+async function askTutor(p, name = `${MODE}-07-tutor`) {
   const before = calls.length;
   await p.getByRole("button", { name: "Preguntar al tutor" }).click();
   const t = p.getByRole("dialog", { name: "Tutor del tópico" });
   await t.getByRole("button", { name: "Dame retro de mi trabajo" }).click();
   await t.getByLabel("Borrador de la respuesta, editable").waitFor({ timeout: 120000 });
   const answer = await t.getByLabel("Borrador de la respuesta, editable").inputValue();
-  await shot(p, `${MODE}-07-tutor`);
+  await shot(p, name);
   await t.getByRole("button", { name: "Cerrar" }).click();
   await wait(p, 500);
   assert.equal(calls.length, before + 1, "una pregunta, una llamada al tutor");
@@ -496,13 +496,13 @@ async function ontology(browser) {
   await sheet(p).getByText("El caso a modelar").waitFor({ timeout: 60000 });
   await shot(p, "ontologia-01-entregable", head);
   // before delivering, the model in the editor is all there is: the tutor has to read it
-  const sinEntregar = await askTutor(p);
+  const sinEntregar = await askTutor(p, "ontologia-04-tutor-borrador");
   assertIn(sinEntregar.prompt, ["modelo"], "tutor (borrador de ontologÃ­a)");
   assert.ok(sinEntregar.answer.includes(MARCAS.modelo), "la respuesta del tutor no cita el modelo sin entregar");
   await sheet(p).getByRole("button", { name: "Entregar el modelo" }).click();
   const f = flow(p);
   await f.getByLabel("Herramientas y ayuda utilizadas").waitFor();
-  assertIn((await askTutor(p)).prompt, ["modelo"], "tutor (modelo entregado)");
+  assertIn((await askTutor(p, "ontologia-05-tutor-entregado")).prompt, ["modelo"], "tutor (modelo entregado)");
   await f.getByLabel("Herramientas y ayuda utilizadas").fill(WORK.herramientas);
   await f.getByLabel("Defensa").fill(WORK.defensa);
   await f.getByLabel("Independiente").check();
