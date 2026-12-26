@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-08",
- "sha10": "e6178fd88c",
+ "sha10": "422f17048d",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "medir-tarea",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 51
+   "ms": 52
   }
  ],
  "resumen": {

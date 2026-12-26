@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-04",
- "sha10": "8ea49d881f",
+ "sha10": "ed4b52739f",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "permisos-efectivos",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 63
+   "ms": 39
   }
  ],
  "resumen": {

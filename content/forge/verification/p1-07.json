@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P1-07",
- "sha10": "b6c0f4956f",
+ "sha10": "b909e085d0",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "verificar-evidencia",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 51
+   "ms": 55
   }
  ],
  "resumen": {

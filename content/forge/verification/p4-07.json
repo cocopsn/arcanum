@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P4-07",
- "sha10": "755f77caaa",
+ "sha10": "3c37e4960a",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "limitar-llamadas",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 56
+   "ms": 57
   }
  ],
  "resumen": {

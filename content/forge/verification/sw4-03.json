@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW4-03",
- "sha10": "f5ac8638b5",
+ "sha10": "8713192d03",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "codigo-hash-join",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 81
+   "ms": 51
   }
  ],
  "resumen": {

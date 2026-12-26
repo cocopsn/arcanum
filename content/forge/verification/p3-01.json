@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-01",
- "sha10": "b2bdb75a63",
+ "sha10": "561dc4c6f7",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "ordenar-bandeja",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 55
+   "ms": 39
   }
  ],
  "resumen": {

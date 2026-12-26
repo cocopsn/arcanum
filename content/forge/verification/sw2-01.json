@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW2-01",
- "sha10": "6152caf184",
+ "sha10": "cb845e37da",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "codigo-pool-generaciones",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 49
+   "ms": 40
   }
  ],
  "resumen": {

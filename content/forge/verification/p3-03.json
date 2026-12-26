@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "P3-03",
- "sha10": "8b78ae780b",
+ "sha10": "e7dbd9f44c",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -13,14 +13,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "validar-reasignacion",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 84
+   "ms": 41
   }
  ],
  "resumen": {

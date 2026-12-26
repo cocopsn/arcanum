@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW1-04",
- "sha10": "5d24c3a79c",
+ "sha10": "0c83f25266",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,14 +20,14 @@
    "tipo": "code",
    "lenguaje": "javascript",
    "resultado": "paso",
-   "ms": 4
+   "ms": 2
   },
   {
    "id": "codigo-clave-canonica",
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 53
+   "ms": 51
   }
  ],
  "resumen": {

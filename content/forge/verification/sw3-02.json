@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW3-02",
- "sha10": "5df51146c1",
+ "sha10": "772bd1ecbd",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,7 +20,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 70
+   "ms": 43
   }
  ],
  "resumen": {

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "code": "SW1-05",
- "sha10": "158a7d4fc0",
+ "sha10": "867a8b5781",
  "versiones": {
   "python": "3.12.10",
   "sqlite": "3.49.1",
@@ -20,7 +20,7 @@
    "tipo": "code",
    "lenguaje": "python",
    "resultado": "paso",
-   "ms": 47
+   "ms": 42
   },
   {
    "id": "contraejemplo-asociatividad",
