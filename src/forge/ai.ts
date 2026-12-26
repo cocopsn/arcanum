@@ -75,16 +75,35 @@ function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] | null 
   return r.descartados.length ? null : r.lineas;
 }
 
-/** A game day sends EVERY decision (R5): the last one whole, the earlier ones by their ids so that many attempts fit. */
-function shortenEarlierDecisions(artefactos: { type: unknown; phase: unknown; data: unknown }[]) {
+/** Earlier game day decisions listed one by one; older ones travel as counts, so unlimited attempts stay under the clip. */
+export const MAX_INTENTOS_LISTADOS = 100;
+type Artefacto = { type: unknown; phase: unknown; data: unknown };
+/** A game day sends EVERY decision (R5): the last one whole, the earlier ones by their ids, the oldest as counts. */
+function shortenEarlierDecisions(artefactos: Artefacto[]): Artefacto[] {
   const esDecision = (x: { type: unknown; phase: unknown }) => x.type === "gameday" && x.phase === "decision";
   const total = artefactos.filter(esDecision).length;
+  const sumar = total - 1 - MAX_INTENTOS_LISTADOS;
+  const resumen = { intentos: 0, causas: {} as Record<string, number>, acciones: {} as Record<string, number>, causaCorrecta: 0, conAccionPeligrosa: 0 };
+  const out: Artefacto[] = [];
   let n = 0;
-  return artefactos.map((x) => {
-    if (!esDecision(x) || ++n === total) return x;
-    const d = (x.data ?? {}) as Record<string, unknown>;
-    return d.ids ? { ...x, data: { intento: d.intento, ids: d.ids, resultado: d.resultado } } : x;
-  });
+  for (const x of artefactos) {
+    if (!esDecision(x) || ++n === total) {
+      out.push(x);
+      continue;
+    }
+    const d = (x.data ?? {}) as { intento?: unknown; ids?: { causa?: string; acciones?: string[] }; resultado?: Record<string, unknown> };
+    if (n > sumar) {
+      out.push(d.ids ? { ...x, data: { intento: d.intento, ids: d.ids, resultado: d.resultado } } : x);
+      continue;
+    }
+    if (!resumen.intentos) out.push({ type: x.type, phase: "intentos_anteriores", data: resumen });
+    resumen.intentos++;
+    if (d.ids?.causa) resumen.causas[d.ids.causa] = (resumen.causas[d.ids.causa] ?? 0) + 1;
+    for (const a of d.ids?.acciones ?? []) resumen.acciones[a] = (resumen.acciones[a] ?? 0) + 1;
+    if (d.resultado?.causaCorrecta) resumen.causaCorrecta++;
+    if (d.resultado?.conAccionPeligrosa) resumen.conAccionPeligrosa++;
+  }
+  return out;
 }
 function isApoyo(x: unknown): x is ForgeApoyo {
   return x === "independiente" || x === "con_apoyo";

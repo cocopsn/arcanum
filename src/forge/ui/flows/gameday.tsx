@@ -15,6 +15,8 @@ type Gameday = ForgeItemOf<"gameday">["data"];
 export const AVISO_INTENTOS =
   "Antes de decidir: el evaluador recibe todas tus decisiones, no sólo la última. Adivinar por tanteo cuenta en contra; si cambias de decisión, explica en la comunicación qué evidencia te hizo cambiar. No se muestran aciertos.";
 
+export const AVISO_COMUNICACION = "Cambiaste la decisión: corrige la comunicación y regístrala otra vez para poder entregar.";
+
 export function calificarGameday(data: Gameday, causa: string, evidencia: number[], acciones: string[]) {
   const { clave } = data;
   return {
@@ -37,7 +39,11 @@ export default function GamedayConsole(props: FlowProps) {
   const events = estado.events ?? [];
   const decisiones = item ? registros(events, props.cellId, "gameday", "decision", item.itemId) : [];
   const decision = decisiones.at(-1);
-  const comunicacion = item ? registros(events, props.cellId, "gameday", "comunicacion", item.itemId).at(-1) : undefined;
+  const ultimaComunicacion = item ? registros(events, props.cellId, "gameday", "comunicacion", item.itemId).at(-1) : undefined;
+  // a communication older than the last decision cannot explain it: it has to be recorded again (C3)
+  const posicion = (id: string) => events.findIndex((e) => e.id === id);
+  const atrasada = !!decision && !!ultimaComunicacion && posicion(ultimaComunicacion.id) < posicion(decision.id);
+  const comunicacion = atrasada ? undefined : ultimaComunicacion;
   const adjunto = decision && comunicacion ? [...decisiones.map((x) => x.id), comunicacion.id] : null;
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
@@ -59,7 +65,10 @@ export default function GamedayConsole(props: FlowProps) {
         intento: decisiones.length + 1,
       },
     });
-    if (ok) setRehacer(false);
+    if (!ok) return;
+    setRehacer(false);
+    // the earlier text comes back as the draft, to be corrected and recorded again
+    if (ultimaComunicacion && !estado.borrador.comunicacion) estado.escribir("comunicacion", String(ultimaComunicacion.data.texto ?? ""));
   }
 
   return (
@@ -131,7 +140,7 @@ export default function GamedayConsole(props: FlowProps) {
               cerrado={!decision}
               guardado={comunicacion ? String(comunicacion.data.texto ?? "") : undefined}
               boton="Registrar la comunicación"
-              ayuda="Escribe aquí el aviso y el resto de lo que pide «Tu entregable»."
+              ayuda={atrasada ? AVISO_COMUNICACION : "Escribe aquí el aviso y el resto de lo que pide «Tu entregable»."}
               onGuardar={(texto) => estado.registrar({ itemId: item.itemId, type: "gameday", phase: "comunicacion", data: { texto } })}
             />
           </>

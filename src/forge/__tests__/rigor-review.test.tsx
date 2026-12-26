@@ -24,7 +24,7 @@ vi.mock("@/forge/loaders", async () => {
 import type { ComponentType } from "react";
 import { ENTREGA_KEYS, makeEvent, type ArcanumEvent, type EventType, type Json } from "@/core/event";
 import { FORGE_GOAL_ID } from "@/core/forge-verdict";
-import { buildForgeJudgeContext } from "@/forge/ai";
+import { buildForgeJudgeContext, FORGE_CONTEXT_CLIP, MAX_INTENTOS_LISTADOS } from "@/forge/ai";
 import { drainForgeItem, MOTIVO_RUBRICA } from "@/forge/ai-drain";
 import type { ForgeBankItem, ForgeItemOf } from "@/forge/bank/registry";
 import { buildForgeWork } from "@/forge/model/cell-work";
@@ -33,7 +33,7 @@ import { CRITERIO_TANTEO } from "@/forge/rigor/rubric";
 import type { ForgeRouteData } from "@/forge/route-data";
 import { createEnvelope, type Envelope } from "@/forge/__tests__/helpers/flow-envelope";
 import type { FlowProps } from "@/forge/ui/flow-contract";
-import Gameday, { AVISO_INTENTOS } from "@/forge/ui/flows/gameday";
+import Gameday, { AVISO_COMUNICACION, AVISO_INTENTOS } from "@/forge/ui/flows/gameday";
 import ForgeMission, { ENTREGA_LABELS } from "@/forge/ui/flows/mision";
 import { parseExercisesMd } from "@/lib/exercises-md";
 
@@ -167,6 +167,56 @@ describe("R5 · game day: todos los intentos al juez, sin conteos", () => {
     const trabajo = JSON.stringify(buildForgeWork(events, cell.id, itemsOf("F1-07")));
     expect(trabajo).toContain(itemId);
     expect(trabajo, "el tutor ve la calificación del game day").not.toMatch(/causaCorrecta|conAccionPeligrosa/);
+  });
+});
+
+describe("C1 · muchos intentos caben en la petición", () => {
+  const r = route("f1");
+  const cell = r.cells.find((c) => c.code === "F1-07")!;
+  const { itemId, data } = gameday("F1-07");
+  let t = 1_000;
+  const ev = (type: EventType, payload: unknown) => makeEvent(type, payload as Json, { ts: ++t, deviceId: "d", goalId: FORGE_GOAL_ID, moduleId: cell.id });
+
+  it("mil intentos: bajo el límite, con el total a la vista", () => {
+    const ids = { causa: data.clave.causa, eventos: data.linea.map((_, i) => i + 1), acciones: data.acciones.map((a) => a.id) };
+    const resultado = { causaCorrecta: true, evidenciaCompleta: true, evidenciaDeMas: false, accionesValidasCompletas: true, conAccionPeligrosa: true };
+    const decisiones = Array.from({ length: 1_000 }, (_, i) => ev("evidence.recorded", { itemId, type: "gameday", phase: "decision", data: { causa: "c", ids, resultado, intento: i + 1 } }));
+    const mission = ev("mission.submitted", { notes: "x", entrega: Object.fromEntries(ENTREGA_KEYS.map((k) => [k, "texto " + k])), apoyo: "independiente" });
+    const built = buildForgeJudgeContext({ route: r, cell, kind: "gameday", scope: "local", events: [...decisiones, mission], giro: null, missionEventId: mission.id, artefactoEventIds: decisiones.map((e) => e.id), bankItems: itemsOf("F1-07") });
+    if (!("context" in built)) throw new Error(built.error);
+    expect(JSON.stringify(built.context).length, "muchos intentos pasan el límite de la Edge").toBeLessThanOrEqual(FORGE_CONTEXT_CLIP);
+    const artefactos = built.context.evidence.artefactos as { phase: string; data: Record<string, unknown> }[];
+    const resumidos = 999 - MAX_INTENTOS_LISTADOS;
+    expect(artefactos[0], "se pierde la señal de tanteo de los intentos antiguos").toMatchObject({ phase: "intentos_anteriores", data: { intentos: resumidos, causas: { [data.clave.causa]: resumidos }, conAccionPeligrosa: resumidos } });
+    expect(artefactos).toHaveLength(MAX_INTENTOS_LISTADOS + 2);
+    expect(artefactos.at(-1)!.data.intento).toBe(1_000);
+  });
+});
+
+describe("C3 · la comunicación es posterior a la última decisión", () => {
+  it("volver a decidir pide registrar de nuevo la comunicación antes de entregar", async () => {
+    const env = await createEnvelope();
+    const { data } = gameday("F1-07");
+    mount(env, Gameday, "f1", "F1-07");
+    await screen.findByRole("button", { name: "Registrar la decisión" });
+    const marcar = (l: string) => fireEvent.click(screen.getByLabelText(l));
+    marcar(data.causas[0]!.texto);
+    marcar("Evento 1");
+    marcar(data.acciones[0]!.texto);
+    fireEvent.click(screen.getByRole("button", { name: "Registrar la decisión" }));
+    await screen.findByText(/Intentos: 1\./);
+    fireEvent.change(screen.getByLabelText("Comunicación del incidente"), { target: { value: "aviso" } });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar la comunicación" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver a decidir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Registrar la decisión" }));
+    await screen.findByText(/Intentos: 2\./);
+    expect(screen.queryByRole("button", { name: "Entregar" }), "se puede entregar con una comunicación anterior a la decisión").toBeNull();
+    expect(texto()).toContain(AVISO_COMUNICACION);
+    expect((screen.getByLabelText("Comunicación del incidente") as HTMLTextAreaElement).value, "se perdió el texto anterior").toBe("aviso");
+    fireEvent.click(screen.getByRole("button", { name: "Registrar la comunicación" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeNull());
   });
 });
 
