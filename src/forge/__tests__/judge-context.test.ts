@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { ENTREGA_KEYS, makeEvent, type ArcanumEvent, type Json } from "@/core/event";
 import { buildForgeJudgeContext, mintTargetFor } from "@/forge/ai";
 import { fixtureRoute } from "@/forge/__tests__/helpers/flow-envelope";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { parseExercisesMd } from "@/lib/exercises-md";
 import { isForgeType, type ForgeBankItem } from "@/forge/bank/registry";
 import { NO_APLICA } from "@/forge/model/cell-work";
@@ -107,11 +107,41 @@ describe("buildForgeJudgeContext · the learner's notebook (F0-01, real bank)", 
   it("is judged against the bank's seven mission criteria, within the Edge limits", () => {
     const { rubric } = build();
     expect(rubricas.mision).toHaveLength(7);
-    for (const r of rubricas.mision) expect(rubric, "falta un criterio de la misión").toContain(r);
+    for (const r of rubricas.mision) expect(rubric.join("\n"), "falta un criterio de la misión").toContain(r);
     expect(rubric.some((r) => r.startsWith("Defensa: "))).toBe(true);
     expect(rubric.some((r) => r.startsWith("Giro: "))).toBe(true);
     expect(rubric.length).toBeLessThanOrEqual(12);
     expect(rubric.every((r) => r.length <= 400)).toBe(true);
     expect(rubric.some((r) => /^(Para aprobar|Escala)/.test(r))).toBe(false);
+  });
+});
+
+describe("buildForgeJudgeContext · no criterion is cut off (every packaged bank)", () => {
+  const routes = readdirSync("src/forge/data/routes").map((f) => JSON.parse(readFileSync(`src/forge/data/routes/${f}`, "utf8")) as ForgeRouteData);
+  // entries without their section label, glued back together: a criterion split between entries reads whole again
+  const flat = (entries: string[]) => entries.map((r) => r.replace(/^(Defensa|Giro): /, "")).join(" ").replace(/\s+/g, " ");
+
+  it("the judge receives every criterion of the challenge, the defence, the mission and the cell, within the Edge limits", () => {
+    let banks = 0;
+    for (const file of readdirSync("content/forge/exercises")) {
+      const code = file.replace(/\.md$/, "").toUpperCase();
+      const route = routes.find((r) => r.cells.some((x) => x.code === code))!;
+      const cell = route.cells.find((x) => x.code === code)!;
+      const exercises = parseExercisesMd(readFileSync(`content/forge/exercises/${file}`, "utf8"))!.exercises;
+      const bankItems = exercises.filter((e): e is ForgeBankItem => isForgeType(String((e as { type?: unknown }).type ?? "")));
+      const of = (p: string) => exercises.flatMap((e) => (e.kind === "production" && e.itemId?.startsWith(p) ? e.rubric : []));
+      const rubricas = { mision: of("mision"), defensa: of("defensa") };
+      const giro = (bankItems.find((i) => i.type === "giro")?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
+      const r = buildForgeJudgeContext({ route, cell, kind: "retencion", scope: "local", apoyo: "independiente", events: [], giro: null, bankItems, rubricas });
+      if (!("context" in r)) throw new Error(`${code}: ${r.error}`);
+      const { rubric } = r.context;
+      const all = [...(cell.gate?.rubrica ?? []).filter((x) => !/^(Para aprobar|Escala)/.test(x)), ...rubricas.mision, ...rubricas.defensa, ...giro];
+      const got = flat(rubric);
+      for (const criterio of all) expect(got, `${code}: el evaluador no recibió entero «${criterio}»`).toContain(criterio.replace(/\s+/g, " ").trim());
+      expect(rubric.length, code).toBeLessThanOrEqual(12);
+      expect(rubric.every((x) => x.length <= 400), code).toBe(true);
+      banks++;
+    }
+    expect(banks).toBeGreaterThanOrEqual(128);
   });
 });

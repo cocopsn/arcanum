@@ -24,6 +24,7 @@ export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; ac
   const [draft, setDraft] = useState("");
   const [provider, setProvider] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [sinTrabajo, setSinTrabajo] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const mod = readModel.modules.find((m) => m.id === moduleId) ?? null;
 
@@ -35,6 +36,7 @@ export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; ac
     const extra = forge
       ? await import("@/forge/tutor-work").then(async (m) => m.forgeTutorExtra(moduleId, readModel, await store.getState().getEvents())).catch(() => null)
       : null;
+    setSinTrabajo(forge && !extra);
     const ctx = buildTutorContext(readModel, moduleId, texto, Date.now(), extra ?? undefined);
     const reply = ctx ? await askTutor(ctx) : null;
     if (!reply) {
@@ -124,6 +126,12 @@ export function TutorSheet({ moduleId, accent, onClose }: { moduleId: string; ac
         >
           {phase === "thinking" ? "Pensando…" : "Preguntar"}
         </button>
+
+        {sinTrabajo && phase !== "ask" && (
+          <p role="alert" className="text-[13px] leading-relaxed text-text">
+            No se pudo leer tu trabajo de esta celda: el tutor responde sin verlo. Vuelve a preguntar para intentarlo otra vez.
+          </p>
+        )}
 
         {phase === "unavailable" && (
           <p role="status" aria-live="polite" className="text-[13px] leading-relaxed text-text-faint">

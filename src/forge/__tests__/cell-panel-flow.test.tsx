@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 vi.mock("@/app/providers", async () => (await import("@/forge/__tests__/helpers/flow-envelope")).providersMock);
 import { createEnvelope } from "@/forge/__tests__/helpers/flow-envelope";
+import { ENTREGA_KEYS, makeEvent, type Json } from "@/core/event";
 import { ForgeCellPanel } from "@/forge/ui/ForgeCellPanel";
 import { forgeCellId } from "@/forge/ids";
 
@@ -39,4 +40,13 @@ describe("ForgeCellPanel · the cell flow", () => {
     expect(screen.queryByRole("button", { name: "Entregar" }), "una celda sellada ofreció su misión").toBeNull();
     cleanup();
   });
+
+  it("a sealed cell asks for the challenge when the previous one was delivered and the challenge is not answered", async () => {
+    const env = await createEnvelope();
+    const entrega = Object.fromEntries(ENTREGA_KEYS.map((k) => [k, "texto " + k]));
+    await env.store.getState().dispatch(makeEvent("mission.submitted", { notes: "x", entrega, apoyo: "independiente" } as Json, { ts: Date.now(), deviceId: "d", goalId: null, moduleId: forgeCellId("F0-01") }), Date.now());
+    render(<ForgeCellPanel moduleId={forgeCellId("F0-02")} />);
+    await screen.findByText("Te falta responder al reto", undefined, { timeout: 15_000 });
+    cleanup();
+  }, 30_000);
 });

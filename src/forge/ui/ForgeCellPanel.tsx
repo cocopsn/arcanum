@@ -9,7 +9,7 @@ import type { ArcanumEvent } from "@/core/event";
 import { isMastered, prereqsOf } from "@/core/roadmap";
 import { FORGE_SPINE } from "@/lib/spines-forge";
 import { forgeCodeForCellId } from "@/forge/ids";
-import { ensureForgeBank, ensureForgeBook, loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute, type EnsureResult } from "@/forge/loaders";
+import { bankHasGiro, ensureForgeBank, ensureForgeBook, loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute, type EnsureResult } from "@/forge/loaders";
 import { forgeCellProgress, hasForgeFlow } from "@/forge/model/cell-progress";
 import { ForgeEvaluations } from "@/forge/ui/ForgeEvaluations";
 import { forgeCellState } from "@/forge/model/console-stats";
@@ -45,13 +45,22 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
   const [events, setEvents] = useState<ArcanumEvent[] | null>(null);
   const [tieneGiro, setTieneGiro] = useState(false);
   const [bankNote, setBankNote] = useState<string | null>(null);
+  // for a sealed cell: whether each pending previous cell has a challenge (unknown until its bank is read)
+  const [previaGiro, setPreviaGiro] = useState<Record<string, boolean>>({});
+  // why a queued verdict is still waiting, as the queue drain reported it
+  const [motivos, setMotivos] = useState<ReadonlyMap<string, string>>(new Map());
   const byId = new Map(readModel.modules.map((m) => [m.id, m]));
   const sealed = forgeCellState(byId.get(moduleId), readModel, byId) === "sellado";
 
   useEffect(() => {
     let cancel = false;
-    void store.getState().getEvents().then((all) => {
-      if (!cancel) setEvents(all);
+    void store.getState().getEvents().then(async (all) => {
+      if (cancel) return;
+      setEvents(all);
+      if (readModel.pendingAi.some((x) => x.kind === "forge")) {
+        const { forgeQueueMotivos } = await import("@/forge/ai-drain");
+        if (!cancel) setMotivos(new Map(forgeQueueMotivos));
+      }
     });
     return () => {
       cancel = true;
@@ -68,7 +77,7 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
       const rubrics = bank ? await loadForgeBankRubrics(code) : null;
       if (cancel) return;
       setBankNote(r.ok || r.reason === "desconocido" ? null : r.reason === "invalido" ? "Banco inválido en esta versión" : "Banco no descargado · requiere conexión una vez");
-      setTieneGiro(!!bank?.items.some((i) => i.type === "giro" && !bank.pendientes.includes(i.itemId)));
+      setTieneGiro(bankHasGiro(bank));
       onCodigo?.(!!rubrics?.codigo);
     })();
     return () => {
@@ -109,18 +118,35 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
   }, [code, moduleId]);
   useEffect(() => prepareBook(), [prepareBook]);
 
-  if (!code) return null;
-  const cell: ForgeCellData | undefined = route && route !== "cargando" ? route.cells.find((c) => c.code === code) : undefined;
-
-  const progress = cell && events ? forgeCellProgress(readModel, events, cell, { tieneGiro }) : null;
-  const dominada = progress?.paso === "dominada";
-  const flujo = !!cell && !sealed && hasForgeFlow(cell.flujo);
   const previas = sealed
     ? prereqsOf(moduleId, readModel.edges)
         .map((id) => byId.get(id))
         .filter((m): m is NonNullable<typeof m> => !!m && !m.archived && !isMastered(m))
     : [];
+  const previasIds = previas.map((m) => m.id).join(",");
 
+  useEffect(() => {
+    let cancel = false;
+    for (const id of previasIds.split(",").filter(Boolean)) {
+      const previaCode = forgeCodeForCellId(id);
+      if (!previaCode) continue;
+      void (async () => {
+        await ensureForgeBank(previaCode);
+        const bank = await loadForgeBankItems(previaCode);
+        if (!cancel && bank) setPreviaGiro((known) => ({ ...known, [id]: bankHasGiro(bank) }));
+      })();
+    }
+    return () => {
+      cancel = true;
+    };
+  }, [previasIds]);
+
+  if (!code) return null;
+  const cell: ForgeCellData | undefined = route && route !== "cargando" ? route.cells.find((c) => c.code === code) : undefined;
+
+  const progress = cell && events ? forgeCellProgress(readModel, events, cell, { tieneGiro, motivos }) : null;
+  const dominada = progress?.paso === "dominada";
+  const flujo = !!cell && !sealed && hasForgeFlow(cell.flujo);
   return (
     <section className="mt-3 space-y-3" aria-label={`Expediente ${code}`} data-forge-cell-panel={code}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -142,7 +168,7 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
           <p className="forge-label text-[12px]">⊘ Territorio sellado</p>
           {previas.map((p) => {
             const previa = route && route !== "cargando" ? route.cells.find((c) => c.id === p.id) : undefined;
-            const falta = previa && events ? forgeCellProgress(readModel, events, previa).falta : [];
+            const falta = previa && events && p.id in previaGiro ? forgeCellProgress(readModel, events, previa, { tieneGiro: previaGiro[p.id], motivos }).falta : [];
             return (
               <div key={p.id} className="mt-2">
                 <p>Se abre cuando «{p.title}» tenga un veredicto aprobado.</p>

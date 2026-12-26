@@ -66,17 +66,42 @@ export interface BuildContextArgs {
 }
 
 const RUBRIC_MAX = 12;
+const RUBRIC_CHARS = 400;
+
+/** Whole criteria packed into entries of at most 400 characters (the Edge limit). Nothing is cut off: a single
+ *  criterion longer than an entry continues, under the same label, in the next one. */
+function packCriteria(label: string, criteria: string[]): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const c of criteria) {
+    const joined = cur ? `${cur} ${c}` : `${label}${c}`;
+    if (joined.length <= RUBRIC_CHARS) {
+      cur = joined;
+      continue;
+    }
+    if (cur) out.push(cur);
+    cur = `${label}${c}`;
+    while (cur.length > RUBRIC_CHARS) {
+      const space = cur.lastIndexOf(" ", RUBRIC_CHARS);
+      const at = space > label.length ? space : RUBRIC_CHARS;
+      out.push(cur.slice(0, at));
+      cur = `${label}${cur.slice(at).trimStart()}`;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 /** The cell's own rubric (without the two generic lines of §05) plus what the bank teaches to judge. */
 function judgeRubric(cell: ForgeCellData, a: BuildContextArgs): string[] {
   const base = (cell.gate?.rubrica ?? []).filter((r) => !/^(Para aprobar|Escala)/.test(r));
   const giroItem = a.bankItems?.find((i) => i.type === "giro");
   const giroRubric = (giroItem?.data as { rubrica?: string[] } | undefined)?.rubrica ?? [];
-  const tail = [
-    ...(a.rubricas?.defensa.length ? [`Defensa: ${a.rubricas.defensa.join(" ")}`] : []),
-    ...(giroRubric.length ? [`Giro: ${giroRubric.join(" ")}`] : []),
-  ];
-  const head = [...base, ...(a.rubricas?.mision ?? [])].slice(0, RUBRIC_MAX - tail.length);
-  return [...head, ...tail].map((r) => r.slice(0, 400));
+  const tail = [...packCriteria("Defensa: ", a.rubricas?.defensa ?? []), ...packCriteria("Giro: ", giroRubric)];
+  const head = [...base, ...(a.rubricas?.mision ?? [])];
+  // one entry per criterion when they all fit; otherwise the mission's are packed too
+  const fits = head.length + tail.length <= RUBRIC_MAX && head.every((r) => r.length <= RUBRIC_CHARS);
+  return [...(fits ? head : packCriteria("", head)), ...tail].slice(0, RUBRIC_MAX);
 }
 
 function isApoyo(x: unknown): x is ForgeApoyo {
