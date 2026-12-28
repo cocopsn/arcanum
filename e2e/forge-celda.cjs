@@ -82,6 +82,10 @@ async function loadEdge() {
       return realFetch(url, init);
     }
     const found = Object.values(MARCAS).filter((m) => prompt.includes(m));
+    if (last.action === "forge_interview") {
+      const answer = JSON.stringify({ reply: "Hoy lo reviso a mano cada mañana; respuesta sintética.", revealed: [] });
+      return new Response(JSON.stringify({ choices: [{ message: { content: answer } }] }), { status: 200 });
+    }
     const cita = `Citas de tu trabajo: ${found.map((m) => `«${m}»`).join(", ")}.`;
     let content = cita;
     if (prompt.includes("EVALUADOR de Engineering Forge")) {
@@ -257,9 +261,10 @@ async function askTutor(p, name = `${MODE}-07-tutor`) {
   const before = calls.length;
   await p.getByRole("button", { name: "Preguntar al tutor" }).click();
   const t = p.getByRole("dialog", { name: "Tutor del tópico" });
+  const replies = t.locator("[data-tutor-answer]");
+  const index = await replies.count();
   await t.getByRole("button", { name: "Dame retro de mi trabajo" }).click();
-  await t.getByLabel("Borrador de la respuesta, editable").waitFor({ timeout: 120000 });
-  const answer = await t.getByLabel("Borrador de la respuesta, editable").inputValue();
+  const answer = await replies.nth(index).innerText({ timeout: 120000 });
   await shot(p, name);
   await t.getByRole("button", { name: "Cerrar" }).click();
   await wait(p, 500);
@@ -336,7 +341,14 @@ async function full(browser) {
   await closeSheet(p);
 
   await openCell(p, "f0", "F0-01");
-  await flow(p).getByRole("button", { name: "Corregir y volver a entregar" }).click();
+  await sheet(p).getByRole("button", { name: "Ir a la corrección" }).click();
+  const correct = flow(p).getByRole("button", { name: "Corregir y volver a entregar" });
+  assert.ok(await correct.evaluate((e) => document.activeElement === e), "el acceso de arriba debe llevar a la corrección");
+  await correct.click();
+  const answer = flow(p).getByLabel("Tu respuesta a la misión");
+  await answer.waitFor();
+  assert.equal(await answer.inputValue(), WORK.enfoque, "se perdió la respuesta al corregir");
+  assert.ok(await answer.evaluate((e) => document.activeElement === e), "la entrega debe recibir el foco para corregirla");
   await flow(p).getByLabel("Tu respuesta a la misión").fill(`SEGUNDA-ENTREGA. ${WORK.enfoque} Contramétrica: pedidos retenidos.`);
   await flow(p).getByLabel("Independiente").check();
   await deliverAndAnswer(p, false);
@@ -354,7 +366,7 @@ async function full(browser) {
 
   await openCell(p, "f0", "F0-02");
   assert.doesNotMatch(await text(sheet(p)), /Territorio sellado/i, "F0-02 sigue sellada");
-  await flow(p).getByLabel("Tu respuesta a la misión").fill("La celda dos ya deja escribir.");
+  await flow(p).getByLabel("Enfoque", { exact: true }).fill("La celda dos ya deja escribir.");
   await shot(p, `${MODE}-12-f002-abierta`);
   await noOverflow(p, "F0-02");
 
@@ -430,18 +442,7 @@ async function sample(browser) {
       if (cell !== cells[0]) targets.push({ slug, cell });
     }
   }
-  // open the sealed targets with approved verdicts for every earlier cell of their route (fake log only)
-  const rows = [];
-  let seq = 0;
-  for (const { slug, cell } of targets) {
-    for (const prev of route(slug).cells) {
-      if (prev.id === cell.id) break;
-      const forge = { v: 1, kind: prev.compuerta || "mision", essential: prev.capacidades, capabilities: Object.fromEntries(prev.capacidades.map((c) => [c, 3])), critical: prev.criticas.map((k) => ({ id: k.id, passed: true })), failureMode: null, scope: "local", apoyo: "independiente" };
-      seq++;
-      rows.push({ seq, id: `0190a000-0000-7000-8000-${String(seq).padStart(12, "0")}`, type: "gate.evaluated", ts: Date.now() - 100000 + seq, device_id: "seed", goal_id: "a0000000-0000-4000-8000-000000000006", module_id: prev.id, v: 1, payload: { passed: true, score: 0.75, summary: "s", feedback: "f", questions: [], source: "ai", provider: "azure", forge } });
-    }
-  }
-  const p = await openContext(browser, rows);
+  const p = await openContext(browser, seedPrevious(targets));
   await enterWorld(p);
   await wait(p, 4000);
   const out = [];
@@ -449,12 +450,10 @@ async function sample(browser) {
     await openCell(p, slug, cell.code);
     await wait(p, 1000);
     const t = await text(sheet(p));
-    const hasFlow = cell.flujo === "mision" || cell.flujo === "ontologia";
     const row = {
       celda: cell.code,
       flujo: cell.flujo,
       sellada: /Territorio sellado/i.test(t),
-      // a first cell of a route may already be approved by the verdicts seeded to reach a later target
       dominada: (await sheet(p).locator("[data-forge-estado='dominada']").count()) > 0,
       entregable: (await sheet(p).locator("[data-forge-entregable]").count()) > 0,
       campos: await flow(p).locator("form textarea:not([aria-label='Dónde me detengo']):not([aria-label='Cómo lo superé'])").count(),
@@ -467,15 +466,31 @@ async function sample(browser) {
     assert.equal(row.sellada, false, `${cell.code} no se abrió`);
     assert.ok(row.faltaDicha, `${cell.code} no dice qué falta`);
     assert.deepEqual(row.apilado, [], `${cell.code} apila el panel genérico`);
-    if (cell.flujo === "mision" && !row.dominada) assert.ok(row.entregable && row.campos >= 3, `${cell.code} no muestra su entrega`);
-    if (cell.flujo === "ontologia") assert.ok(row.entregable, `${cell.code} no muestra su entregable`);
-    if (!hasFlow) assert.equal(row.campos, 0, `${cell.code} muestra un formulario sin flujo`);
+    assert.ok(row.entregable, `${cell.code} no muestra su entregable`);
+    if (cell.flujo === "mision" && !row.dominada) assert.ok(row.campos >= 3, `${cell.code} no muestra su entrega`);
+    if (cell.flujo === "ontologia") assert.equal(row.campos, 0, `${cell.code} muestra un formulario antes de entregar el modelo`);
     await noOverflow(p, cell.code);
     if (["A1-01", "F1-01", "P1-01", "SW1-01"].includes(cell.code) || cell.flujo !== "mision") await shot(p, `muestra-${cell.code}`);
     await closeSheet(p);
   }
   fs.writeFileSync(path.join(EVIDENCE, "e2e-muestra.json"), JSON.stringify(out, null, 2));
-  log("muestra:", out.length, "celdas");
+  log(`muestra: ${out.length} celdas`);
+  await p.context().close();
+}
+
+/** Open the targets with approved verdicts for every earlier cell (fake log only). */
+function seedPrevious(targets) {
+  const rows = [];
+  let seq = 0;
+  for (const { slug, cell } of targets) {
+    for (const prev of route(slug).cells) {
+      if (prev.id === cell.id) break;
+      const forge = { v: 1, kind: prev.compuerta || "mision", essential: prev.capacidades, capabilities: Object.fromEntries(prev.capacidades.map((c) => [c, 3])), critical: prev.criticas.map((k) => ({ id: k.id, passed: true })), failureMode: null, scope: "local", apoyo: "independiente" };
+      seq++;
+      rows.push({ seq, id: `0190a000-0000-7000-8000-${String(seq).padStart(12, "0")}`, type: "gate.evaluated", ts: Date.now() - 100000 + seq, device_id: "seed", goal_id: "a0000000-0000-4000-8000-000000000006", module_id: prev.id, v: 1, payload: { passed: true, score: 0.75, summary: "s", feedback: "f", questions: [], source: "ai", provider: "azure", forge } });
+    }
+  }
+  return rows;
 }
 
 /** An ontology cell end to end: deliverable on top, model, delivery, verdict, and the verdict is still there on reopening. */
@@ -528,7 +543,7 @@ async function ontology(browser) {
   await p.context().close();
 }
 
-async function main() {
+async function run(walk) {
   fs.mkdirSync(SCREENS, { recursive: true });
   fs.mkdirSync(EVIDENCE, { recursive: true });
   await loadEdge();
@@ -539,7 +554,7 @@ async function main() {
   }
   const browser = await pw.chromium.launch();
   try {
-    await (MODE === "dueno" ? owner(browser) : full(browser));
+    await walk(browser);
     assert.deepEqual(errors, [], "excepciones en la página");
     log(`OK (${MODE}) · llamadas a ai-router: ${calls.map((c) => c.action).join(", ") || "ninguna"}`);
   } finally {
@@ -554,7 +569,9 @@ async function main() {
     }
   }
 }
-main().catch((e) => {
-  console.error(e.message || e);
-  process.exitCode = 1;
-});
+if (require.main === module)
+  run(MODE === "dueno" ? owner : full).catch((e) => {
+    console.error(e.message || e);
+    process.exitCode = 1;
+  });
+module.exports = { WT, SCREENS, route, judged, run, openContext, sheet, flow, wait, noOverflow, enterWorld, openCell, seedPrevious };

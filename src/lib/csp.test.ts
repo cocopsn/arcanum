@@ -17,7 +17,7 @@ const EXPECTED: Record<string, string[]> = {
   "img-src": ["'self'", "data:", "blob:", "https://www.palantir.com", "https://build.palantir.com"],
   "font-src": ["'self'", "data:"],
   "connect-src": ["'self'", "blob:", "data:", "https://*.supabase.co", "wss://*.supabase.co", "https://cdn.jsdelivr.net"],
-  "media-src": ["'self'", "data:", "blob:"],
+  "media-src": ["'self'", "data:", "blob:", "https://tssmjabfszndxwlpzngv.supabase.co/storage/v1/object/sign/arcanum-forge-media/"],
   "frame-src": ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
   "manifest-src": ["'self'"],
 };

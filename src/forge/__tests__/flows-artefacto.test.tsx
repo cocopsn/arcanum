@@ -22,6 +22,7 @@ vi.mock("@/forge/loaders", async () => {
 
 import type { ComponentType } from "react";
 import type { ForgeItemOf } from "@/forge/bank/registry";
+import { readDraft } from "@/forge/model/cell-work";
 import { createEnvelope, type Envelope } from "@/forge/__tests__/helpers/flow-envelope";
 import type { ForgeRouteData } from "@/forge/route-data";
 import type { FlowProps } from "@/forge/ui/flow-contract";
@@ -131,6 +132,41 @@ describe("flujo gameday (F1-07)", () => {
     await screen.findByText(/Intentos: 1\./);
     expect(texto()).toContain("aviso a las 10:00");
     expect(await gates(env)).toEqual([]);
+  });
+});
+
+describe("corregir lo ya registrado", () => {
+  it("recupera la pasada guardada sin impedir que el alumno borre o sustituya el texto", async () => {
+    const env = await createEnvelope();
+    mount(env, Expediente, "expedientes", "SD-02");
+    await screen.findByLabelText("Tu diseño");
+    escribir("Tu diseño", "diseño uno");
+    pulsar("Registrar la pasada 1");
+    await screen.findByLabelText("Pasada 2: cambia una condición");
+    const id = route("expedientes").cells.find((c) => c.code === "SD-02")!.id;
+    await waitFor(() => expect(readDraft(id).artefacto?.["pasada-1"]).toBeUndefined());
+    fireEvent.click(await screen.findByText("Corregir este paso"));
+    expect(screen.getByLabelText("Tu diseño")).toHaveValue("diseño uno");
+    escribir("Tu diseño", "");
+    expect(screen.getByLabelText("Tu diseño")).toHaveValue("");
+    escribir("Tu diseño", "nuevo diseño");
+    pulsar("Registrar la pasada 1");
+    await screen.findByText("nuevo diseño");
+  });
+
+  it("cambiar el apoyo conserva la solución y exige registrarla antes de pedir otra observación", async () => {
+    const env = await createEnvelope();
+    mount(env, Diagnostico, "diagnostico", "D1");
+    await screen.findByLabelText("Tu respuesta");
+    escribir("Tu respuesta", "mi solución");
+    fireEvent.click(screen.getByLabelText("Independiente"));
+    pulsar("Registrar la respuesta");
+    await screen.findByText("Pedir observación");
+    fireEvent.click(screen.getByLabelText("Con apoyo"));
+    expect(screen.getByLabelText("Tu respuesta")).toHaveValue("mi solución");
+    expect(screen.queryByText("Pedir observación")).toBeNull();
+    pulsar("Registrar la respuesta");
+    await screen.findByText("Pedir observación");
   });
 });
 

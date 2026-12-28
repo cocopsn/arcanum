@@ -67,8 +67,6 @@ export default function GamedayConsole(props: FlowProps) {
     });
     if (!ok) return;
     setRehacer(false);
-    // the earlier text comes back as the draft, to be corrected and recorded again
-    if (ultimaComunicacion && !estado.borrador.comunicacion) estado.escribir("comunicacion", String(ultimaComunicacion.data.texto ?? ""));
   }
 
   return (
@@ -138,6 +136,7 @@ export default function GamedayConsole(props: FlowProps) {
               campo="comunicacion"
               estado={estado}
               cerrado={!decision}
+              anterior={atrasada ? String(ultimaComunicacion?.data.texto ?? "") : undefined}
               guardado={comunicacion ? String(comunicacion.data.texto ?? "") : undefined}
               boton="Registrar la comunicación"
               ayuda={atrasada ? AVISO_COMUNICACION : "Escribe aquí el aviso y el resto de lo que pide «Tu entregable»."}

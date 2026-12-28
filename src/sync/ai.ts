@@ -200,15 +200,15 @@ export interface TutorReply {
 /** Per-module adversarial tutor (Bloque 6). The RAG context is retrieved on the
  *  client (local-first) and passed in; the Edge Function arms the Asuka-style prompt
  *  and calls the model. Returns null on ANY failure → caller degrades honestly. */
-export async function askTutor(context: unknown): Promise<TutorReply | null> {
+export async function askTutor(context: unknown, signal?: AbortSignal): Promise<TutorReply | null> {
   try {
     const sb = getSupabase();
     const {
       data: { session },
     } = await sb.auth.getSession();
-    if (!session) return null;
+    if (!session || signal?.aborted) return null;
     const { data, error } = await sb.functions.invoke("ai-router", {
-      body: { action: "tutor", context },
+      body: { action: "tutor", context }, signal,
     });
     if (error || data?.error || !data?.answer) return null;
     return { answer: String(data.answer), provider: String(data.provider ?? "ai") };

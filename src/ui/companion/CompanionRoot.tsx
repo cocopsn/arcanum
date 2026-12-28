@@ -73,8 +73,10 @@ export function CompanionRoot() {
     motorRef.current!.precargar(mundo.tipo === "forge" ? "Engineering Forge" : mundo.titulo);
     return Promise.resolve();
   }, [mundo.tipo, mundo.titulo]);
+  const [chat, setChat] = useState(0);
   const convDeps: ConversacionDeps = {
-    conversacionId: "actual",
+    conversacionId: `${mundo.titulo ?? mundo.tipo}:${chat}`,
+    nueva: () => setChat(n => n + 1),
     almacen: almacenRef.current,
     armarEntrada: (texto, pedido, fase) => entradaBase(texto, pedido, fase, mundo.tipo),
     consultar: (entrada, signal) => motorRef.current!.consultar(entrada, signal),

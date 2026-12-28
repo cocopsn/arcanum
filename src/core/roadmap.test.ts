@@ -3,6 +3,7 @@ import { prereqsOf, isMastered, isRevealed, nodeStatus, wouldCreateCycle } from 
 import { project } from "@/core/projector";
 import { makeEvent } from "@/core/event";
 import type { ModuleRM, Edge } from "@/core/read-model";
+import { SPINES } from "@/lib/spines";
 
 const mod = (id: string, over: Partial<ModuleRM> = {}): ModuleRM => ({
   id,
@@ -177,5 +178,16 @@ describe("roadmap derivation", () => {
       makeEvent("firetest.attempted", { reached: 8, ceiling: 10 }, { ts: 3, deviceId: "d", moduleId: "m1" }),
     ];
     expect(project(events).modules.find((x) => x.id === "m1")!.firetestRatio).toBe(0.8);
+  });
+
+  it("authored exit gate on a non-mission cell also blocks mastery until gatePassed", () => {
+    const gated = SPINES.flatMap((s) => s.cells).find((c) => !!c.gate && c.id === "cc000000-0000-4000-8000-000000000002");
+    expect(gated?.gate).toBeTruthy();
+    const id = gated!.id;
+    expect(isMastered(mod(id, { kind: "core", status: "completed", gatePassed: false }))).toBe(false);
+    expect(isMastered(mod(id, { kind: "core", firetestRatio: 1, gatePassed: false }))).toBe(false);
+    expect(isMastered(mod(id, { kind: "core", status: "completed", gatePassed: true }))).toBe(true);
+    const byId = new Map<string, ModuleRM>();
+    expect(nodeStatus(mod(id, { kind: "core", status: "completed", gatePassed: false }), [], byId)).not.toBe("completed");
   });
 });

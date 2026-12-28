@@ -72,6 +72,11 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
   const [result, setResult] = useState<ForgeSubmitResult | null>(null);
   const [busy, setBusy] = useState(false);
   const restored = useRef(false);
+  const deliveryForm = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (rehacer) deliveryForm.current?.querySelector("textarea")?.focus();
+  }, [rehacer]);
 
   useEffect(() => {
     // while an action runs, the screen keeps the step it started on; the action reloads the log itself
@@ -288,12 +293,14 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
             ))
           ) : (
             <form
+              ref={deliveryForm}
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void entregar();
               }}
             >
+              {rehacer && <p role="status" className="text-[13px]">Edita tu entrega anterior y pulsa «Entregar»{giro ? ", responde de nuevo al reto" : ""} y pide otro veredicto.</p>}
               {mode === "artefacto" && <p className="text-[12px] text-text-muted">El artefacto del flujo ya está en el log y es la evidencia. Los otros siete apartados dicen «{ARTEFACTO_TEXT}».</p>}
               {keys.map((k) => (
                 <div key={k} className="space-y-1">
@@ -411,7 +418,7 @@ export default function ForgeMission({ cellCode, cellId, route, kind, attachment
             <VerdictPanel cell={cell} gate={gateVigente} />
             <VerdictPanel cell={cell} gate={nativeGate} nativa />
             {progress.paso === "reprobado" && !rehacer && (
-              <button type="button" className={BOTON_PRINCIPAL} onClick={() => { setRehacer(true); setResult(null); }}>
+              <button type="button" data-forge-correct="" className={BOTON_PRINCIPAL} onClick={() => { setRehacer(true); setResult(null); }}>
                 Corregir y volver a entregar
               </button>
             )}

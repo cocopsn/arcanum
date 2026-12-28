@@ -72,35 +72,45 @@ export function useActions() {
     // Adversarial per-module evaluation (Bloque 5): build the context from the log,
     // try the AI router, fall back to the local heuristic, record as module.evaluated
     // (auditable). The numeric score is always the real heuristic read of mastery.
-    evaluateModule: async (moduleId: string): Promise<void> => {
+    evaluateModule: async (moduleId: string, defense?: { question: string; answer: string }) => {
       const now = Date.now();
       const rm = store.getState().readModel;
       const events = await store.getState().getEvents();
       const ctx = buildEvaluationContext(rm, events, moduleId, now);
-      if (!ctx) return;
+      if (!ctx) return null;
       const h = heuristicEvaluation(ctx);
-      const ai = await requestModuleEvaluation(ctx);
+      const ai = await requestModuleEvaluation(defense ? { ...ctx, defense } : ctx);
       const goalId = rm.modules.find((m) => m.id === moduleId)?.goalId ?? null;
       const payload = ai
-        ? { summary: ai.summary, strengths: ai.strengths, gaps: ai.gaps, challenge: ai.challenge, score: h.score, source: "ai", provider: ai.provider }
-        : { summary: h.summary, strengths: h.strengths, gaps: h.gaps, challenge: h.challenge, score: h.score, source: "heuristic", provider: null };
+        ? { summary: ai.summary, strengths: ai.strengths, gaps: ai.gaps, challenge: ai.challenge, score: h.score, source: "ai" as const, provider: ai.provider }
+        : { summary: h.summary, strengths: h.strengths, gaps: h.gaps, challenge: h.challenge, score: h.score, source: "heuristic" as const, provider: null };
       await fire("module.evaluated", payload as unknown as Json, { goalId, moduleId });
+      return payload;
     },
     // The adversarial EXIT GATE (WHITE ROOM): grade the learner's justification against
     // the cell rubric. ONLY a real AI pass opens the gate → unseals the next cell (real power).
     // OFFLINE / no evaluator reachable → ENQUEUE the justification honestly (ai.queued): the gate does
     // NOT open by enqueuing; the real verdict on reconnect decides. Records gate.evaluated (auditable).
-    evaluateGate: async (moduleId: string, justification: string): Promise<void> => {
+    evaluateGate: async (moduleId: string, justification: string) => {
       const rm = store.getState().readModel;
       const ctx = buildGateContext(rm, moduleId, justification);
-      if (!ctx) return;
+      if (!ctx) return null;
       const goalId = rm.modules.find((m) => m.id === moduleId)?.goalId ?? null;
       const ai = await requestGateEvaluation(ctx);
       if (ai) {
         await fire("gate.evaluated", { passed: ai.passed, score: ai.score, summary: ai.summary, feedback: ai.feedback, source: "ai", provider: ai.provider }, { goalId, moduleId });
-      } else {
-        await fire("ai.queued", { queueId: newEventId(), kind: "gate", input: { justification } }, { goalId, moduleId });
+        return {
+          passed: ai.passed,
+          score: ai.score,
+          summary: ai.summary,
+          feedback: ai.feedback,
+          questions: [] as string[],
+          source: "ai" as const,
+          provider: ai.provider,
+        };
       }
+      await fire("ai.queued", { queueId: newEventId(), kind: "gate", input: { justification } }, { goalId, moduleId });
+      return null;
     },
     // ── DIRECTED MISSION loop (heavy cells) ──────────────────────────────────────
     // The learner returns from the assigned source and submits EVIDENCE (their notes).

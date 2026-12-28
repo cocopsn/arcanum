@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import { useArcanum } from "@/app/providers";
 import { useActions } from "@/ui/use-actions";
 import { useLayoutMode } from "@/ui/layout-mode";
@@ -8,6 +9,7 @@ import { orderTopics } from "@/lib/subject-path";
 import { nodeStatus, type NodeStatus } from "@/core/roadmap";
 import { themeForGoal, worldVars, type MotifId } from "@/lib/subject-themes";
 import { readableAccent } from "@/lib/accent";
+import { worldArt } from "@/lib/art";
 import { audio } from "@/lib/audio";
 import { TopicDetailSheet } from "@/ui/subject/TopicDetailSheet";
 import { saveResume } from "@/lib/resume";
@@ -197,6 +199,7 @@ export function SubjectMap({ goalId, onClose, initialCellId }: { goalId: string;
   const theme = themeForGoal(goal?.title ?? "");
   const accent = theme.accent;
   const metal = theme.accent2;
+  const art = worldArt(theme.slug);
 
   // PATHS — parallel routes inside this world, each with its OWN cells + fog-of-war. The row is shown
   // whenever the world has paths: with one it names the route and offers the "+" gesture to spawn a
@@ -257,6 +260,18 @@ export function SubjectMap({ goalId, onClose, initialCellId }: { goalId: string;
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(170deg, var(--world-bg) 0%, var(--world-bg-2) 100%)" }} />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 50% at 50% -8%, var(--world-glow), transparent 58%)", opacity: 0.5 }} />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(140% 80% at 50% 120%, rgba(0,0,0,0.55), transparent 55%)" }} />
+      {art && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[58vh]">
+          <Image
+            fill
+            sizes="100vw"
+            alt=""
+            src={art}
+            data-world-art={theme.slug}
+            className="world-hero-art object-cover"
+          />
+        </div>
+      )}
 
       {/* extra top room when the path toggle is present, so it never overlaps the first cells */}
       {/* áreas seguras (design poblar §7.2): every offset is the inset PLUS its margin (var(--safe-*), never env()) */}

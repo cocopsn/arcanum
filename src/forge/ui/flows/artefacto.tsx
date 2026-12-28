@@ -68,9 +68,12 @@ export function useArtefacto({ cellCode, cellId, route }: FlowProps) {
   }, [cellCode]);
 
   const escribir = useCallback(
-    (campo: string, valor: string) => {
+    (campo: string, valor: string | undefined) => {
       setBorrador((prev) => {
-        const next = { ...prev, [campo]: valor };
+        const next = { ...prev };
+        // No draft: fall back to the saved answer. Empty string: the learner just erased it.
+        if (valor === undefined) delete next[campo];
+        else next[campo] = valor;
         writeDraft(cellId, { ...readDraft(cellId), artefacto: next });
         return next;
       });
@@ -108,6 +111,7 @@ export function CampoArtefacto({
   ayuda,
   campo,
   guardado,
+  anterior,
   cerrado,
   boton,
   estado,
@@ -120,6 +124,8 @@ export function CampoArtefacto({
   campo: string;
   /** the text already in the log */
   guardado: string | undefined;
+  /** Last answer when a changed decision or declaration requires a fresh registration. */
+  anterior?: string;
   cerrado?: boolean;
   boton: string;
   estado: Artefacto;
@@ -129,7 +135,7 @@ export function CampoArtefacto({
   const [corrigiendo, setCorrigiendo] = useState(false);
   const [busy, setBusy] = useState(false);
   if (cerrado) return <Paso n={n} titulo={titulo} estado="cerrado" />;
-  const texto = estado.borrador[campo] ?? guardado ?? "";
+  const texto = estado.borrador[campo] ?? guardado ?? anterior ?? "";
   if (guardado !== undefined && !corrigiendo)
     return (
       <Paso n={n} titulo={titulo} estado="hecho">
@@ -144,7 +150,7 @@ export function CampoArtefacto({
     <Paso n={n} titulo={titulo} estado="abierto">
       {children}
       <div className="text-[12px] text-text-muted">{ayuda}</div>
-      <textarea aria-label={titulo} className={CAMPO} value={texto} maxLength={MAX_CAMPO} onChange={(e) => estado.escribir(campo, e.target.value)} />
+      <textarea aria-label={titulo} className={CAMPO} value={texto} readOnly={busy} maxLength={MAX_CAMPO} onChange={(e) => estado.escribir(campo, e.target.value)} />
       <p className="text-[12px] text-text-muted">{texto.length} de {MAX_CAMPO} caracteres</p>
       <button
         type="button"
@@ -155,7 +161,7 @@ export function CampoArtefacto({
           void onGuardar(texto).then((ok) => {
             setBusy(false);
             if (!ok) return;
-            estado.escribir(campo, "");
+            estado.escribir(campo, undefined);
             setCorrigiendo(false);
           });
         }}

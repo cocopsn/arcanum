@@ -216,6 +216,17 @@ export const ESTILOS = `
   left: calc(var(--cmp-sa-l) + 12px);
   top: calc(var(--cmp-sa-t) + 12px);
 }
+#arcanum-companion .cmp-panel[data-expanded="true"] {
+  inset: 0;
+  width: 100%;
+  height: var(--cmp-vv-h, 100dvh);
+  border-radius: 0;
+  padding: var(--cmp-sa-t) var(--cmp-sa-r) var(--cmp-sa-b) var(--cmp-sa-l);
+}
+#arcanum-companion .cmp-panel[data-expanded="true"] .cmp-contenido {
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
 #arcanum-companion .cmp-asa {
   display: block;
   width: 40px;
@@ -244,6 +255,9 @@ export const ESTILOS = `
   min-width: 0;
 }
 #arcanum-companion .cmp-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
   font-size: 16px;
   font-weight: 600;
@@ -253,6 +267,9 @@ export const ESTILOS = `
   white-space: nowrap;
 }
 #arcanum-companion .cmp-subtitulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--cmp-tenue);
@@ -428,12 +445,16 @@ export const ESTILOS = `
 }
 #arcanum-companion .cmp-mensajes {
   flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 8px 0;
 }
 #arcanum-companion .cmp-mensaje {
+  flex: none;
   max-width: 88%;
   padding: 10px 12px;
   border-radius: 14px;
@@ -450,7 +471,11 @@ export const ESTILOS = `
   border-color: var(--cmp-borde-panel);
 }
 #arcanum-companion .cmp-mensaje-companero {
-  align-self: flex-start;
+  align-self: stretch;
+  max-width: 100%;
+  padding: 6px;
+  background: transparent;
+  border: 0;
 }
 #arcanum-companion .cmp-mensaje-aviso {
   align-self: stretch;
@@ -638,16 +663,39 @@ export const ESTILOS = `
   font-variant-numeric: tabular-nums;
 }
 #arcanum-companion .cmp-compositor {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--cmp-borde);
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--cmp-borde);
+  border-radius: 20px;
+  background: var(--cmp-elevado);
+  margin-bottom: 6px;
 }
-#arcanum-companion .cmp-fase-fila {
-  display: flex;
-  align-items: center;
+#arcanum-companion .cmp-opciones {
+  margin-right: auto;
+  font-size: 13px;
+}
+#arcanum-companion .cmp-opciones summary {
+  cursor: pointer;
+  line-height: 44px;
+  padding-left: 6px;
+}
+#arcanum-companion .cmp-ajustes {
+  position: absolute;
+  bottom: 58px;
+  left: 0;
+  right: 0;
+  background: var(--cmp-fondo);
+  border: 1px solid var(--cmp-borde-panel);
+  padding: 12px;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  max-height: min(44dvh, 260px);
+  overflow-y: auto;
 }
 #arcanum-companion .cmp-fase-label {
   display: flex;
@@ -657,6 +705,7 @@ export const ESTILOS = `
   color: var(--cmp-tenue);
 }
 #arcanum-companion .cmp-fase-select {
+  min-width: 0;
   min-height: 44px;
   padding: 0 32px 0 12px;
   border-radius: 10px;
@@ -692,17 +741,17 @@ export const ESTILOS = `
 #arcanum-companion .cmp-entrada {
   width: 100%;
   box-sizing: border-box;
-  min-height: 72px;
-  max-height: 40dvh;
+  min-height: 44px;
+  max-height: 21dvh;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--cmp-borde);
-  background: var(--cmp-elevado);
+  border: 0;
+  background: transparent;
   color: var(--cmp-texto);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
-  resize: vertical;
+  resize: none;
 }
 #arcanum-companion .cmp-entrada:focus,
 #arcanum-companion .cmp-fase-select:focus,
@@ -724,6 +773,9 @@ export const ESTILOS = `
   font-variant-numeric: tabular-nums;
 }
 #arcanum-companion .cmp-enviar {
+  min-width: 44px;
+  border-radius: 50%;
+  font-size: 21px;
   font-weight: 600;
   border-color: var(--cmp-acento);
 }

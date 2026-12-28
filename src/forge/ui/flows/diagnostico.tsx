@@ -17,7 +17,9 @@ function ultimaObservacion(events: readonly ArcanumEvent[], cellId: string): { t
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!;
     const p = e.payload as unknown as EvidenceRecordedPayload;
-    if (e.type === "evidence.recorded" && e.module_id === cellId && p.type === "diagnostico" && (p.phase === "veredicto" || p.phase === "invalida")) return { ts: e.ts, payload: p };
+    if (e.type !== "evidence.recorded" || e.module_id !== cellId || p.type !== "diagnostico") continue;
+    if (p.phase === "respuesta") return null;
+    if (p.phase === "veredicto" || p.phase === "invalida") return { ts: e.ts, payload: p };
   }
   return null;
 }
@@ -31,6 +33,7 @@ export default function DiagnosticFlow(props: FlowProps) {
   const [busy, setBusy] = useState(false);
   const [nota, setNota] = useState<string | null>(null);
   const apoyo = elegido ?? ((respuesta?.data.apoyo as ForgeApoyo | undefined) ?? null);
+  const lista = !!respuesta && apoyo === respuesta.data.apoyo && estado.borrador.respuesta === undefined;
   const observacion = events ? ultimaObservacion(events, props.cellId) : null;
   const data = (observacion?.payload.data ?? {}) as { summary?: string; feedback?: string; questions?: string[]; motivo?: string };
   const enCola = readModel.pendingAi.some((p) => p.kind === "forge" && p.moduleId === props.cellId);
@@ -73,7 +76,8 @@ export default function DiagnosticFlow(props: FlowProps) {
             titulo="Tu respuesta"
             campo="respuesta"
             estado={estado}
-            guardado={respuesta && apoyo === respuesta.data.apoyo ? String(respuesta.data.texto ?? "") : undefined}
+            anterior={respuesta ? String(respuesta.data.texto ?? "") : undefined}
+            guardado={lista ? String(respuesta.data.texto ?? "") : undefined}
             boton={apoyo ? "Registrar la respuesta" : "Declara cómo lo hiciste para registrar"}
             ayuda="Incluye tu resultado, el tiempo, las dudas y tu confianza antes de comprobar."
             onGuardar={async (texto) => (apoyo ? estado.registrar({ itemId, type: "diagnostico", phase: "respuesta", data: { texto, apoyo } }) : false)}
@@ -88,12 +92,12 @@ export default function DiagnosticFlow(props: FlowProps) {
               </label>
             </fieldset>
           </CampoArtefacto>
-          <Paso n={2} titulo="Observación" estado={respuesta ? "abierto" : "cerrado"}>
+          <Paso n={2} titulo="Observación" estado={lista ? "abierto" : "cerrado"}>
             {banco === "sin-banco" ? (
               <p role="status">Falta el banco de la ruta en este dispositivo: descárgalo para pedir la observación.</p>
             ) : (
-              <button type="button" className={BOTON_PRINCIPAL} disabled={busy} onClick={() => void pedir()}>
-                {busy ? "Evaluando…" : "Pedir observación"}
+              <button type="button" className={BOTON_PRINCIPAL} disabled={busy || enCola} onClick={() => void pedir()}>
+                {busy ? "Evaluando…" : observacion?.payload.phase === "veredicto" ? "Pedir otra observación" : "Pedir observación"}
               </button>
             )}
             {enCola && !nota && <p role="status" className="text-[13px]">La observación está en cola.</p>}

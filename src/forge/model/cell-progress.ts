@@ -81,7 +81,14 @@ export function forgeCellProgress(
   const out = (paso: ForgePaso, falta: string[]): ForgeProgress => ({ paso, falta, siguientes, entrega, giroRespuesta });
 
   if (readModel.modules.find((m) => m.id === cell.id)?.gatePassed) return out("dominada", []);
-  if (cell.flujo === "diagnostico" || cell.compuerta === null) return out("observacion", [FALTA_OBSERVACION]);
+  if (cell.flujo === "diagnostico") {
+    const latest = readModel.evidence.filter((e) => e.moduleId === cell.id && e.type === "diagnostico").at(-1);
+    if (readModel.pendingAi.some((p) => p.moduleId === cell.id && p.kind === "forge")) return out("observacion", ["Tu observación está en cola"]);
+    if (latest?.phase === "veredicto" && latest.source === "ai") return out("observacion", []);
+    if (latest?.phase === "respuesta" || latest?.phase === "invalida") return out("observacion", ["Pide la observación de tu respuesta registrada"]);
+    return out("observacion", [FALTA_OBSERVACION]);
+  }
+  if (cell.compuerta === null) return out("observacion", [FALTA_OBSERVACION]);
   if (!entrega && !hasForgeFlow(cell.flujo)) return out("sin-flujo", [FALTA_SIN_FLUJO]);
 
   const tieneGiro = opts.tieneGiro ?? false;

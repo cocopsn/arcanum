@@ -1,7 +1,14 @@
 import { ARCANUM_CONFIG } from "@/core/config";
 import type { ModuleRM, Edge, PathRM } from "@/core/read-model";
+import { cellById } from "@/lib/spines";
 
 export type NodeStatus = "sealed" | "available" | "started" | "completed";
+
+/** A cell with a directed mission or an authored exit gate is mastered ONLY by passing that gate.
+ *  The gate lives in the static curriculum, so a completed/firetest shortcut would be a placebo. */
+function requiresGate(m: ModuleRM): boolean {
+  return m.kind === "mission" || !!cellById(m.id)?.gate;
+}
 
 /** Prerequisite module ids of `moduleId` (sources of edges pointing → moduleId). */
 export function prereqsOf(moduleId: string, edges: Edge[]): string[] {
@@ -17,11 +24,11 @@ export function prereqsOf(moduleId: string, edges: Edge[]): string[] {
 export function isMastered(m: ModuleRM): boolean {
   // A DIAGNOSTIC cell (Engineering Forge D1–D8) records observations: it is never mastered (RF-M6).
   if (m.kind === "diagnostic") return false;
-  // A heavy MISSION cell is mastered ONLY by passing its adversarial interrogation
-  // (gate.evaluated → gatePassed). Completing it or clearing a firetest must NOT
-  // bypass the directed loop — the block on the next node is real, derived from the
-  // log, and only the interrogator can lift it.
-  if (m.kind === "mission") return m.gatePassed;
+  // A heavy MISSION cell (or any cell with an authored exit gate) is mastered ONLY by
+  // passing its adversarial interrogation (gate.evaluated → gatePassed). Completing it
+  // or clearing a firetest must NOT bypass the directed loop — the block on the next
+  // node is real, derived from the log, and only the interrogator can lift it.
+  if (requiresGate(m)) return m.gatePassed;
   if (m.status === "completed" || m.gatePassed) return true;
   return (m.firetestRatio ?? 0) >= ARCANUM_CONFIG.roadmap.firetestRevealThreshold;
 }
@@ -74,7 +81,7 @@ export function nodeStatus(m: ModuleRM, edges: Edge[], byId: Map<string, ModuleR
   // lift the block, so showing it as done would be a placebo). Non-mission cells unchanged.
   // A diagnostic cell never reads "completed": a module.completed there is shown as "available".
   if (m.kind === "diagnostic") return m.status === "started" ? "started" : isRevealed(m.id, edges, byId) ? "available" : "sealed";
-  if (m.status === "completed" && (m.kind !== "mission" || m.gatePassed)) return "completed";
+  if (m.status === "completed" && (!requiresGate(m) || m.gatePassed)) return "completed";
   if (m.status === "started") return "started";
   // A node you've proven (firetest cleared the bar) surfaces itself, not just its
   // descendants — never bury a mastered node behind its own unmet prereqs.

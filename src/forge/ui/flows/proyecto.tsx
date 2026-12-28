@@ -17,8 +17,8 @@ export default function ProjectPanel(props: FlowProps) {
       ) : (
         <>
           {cell.proyecto && (
-            <div className="space-y-2 border border-[var(--forge-control)] p-3 text-[13px] leading-snug" data-forge-proyecto="">
-              <p className="forge-label text-[12px]">{cell.proyecto.titulo}</p>
+            <details className="space-y-2 border border-[var(--forge-control)] p-3 text-[13px] leading-snug" data-forge-proyecto="">
+              <summary className="forge-label min-h-11 cursor-pointer text-[12px]">Ver caso completo · {cell.proyecto.titulo}</summary>
               {cell.proyecto.campos.map((c) => (
                 <div key={c.etiqueta}>
                   <p className="forge-label text-[12px] text-text-muted">{c.etiqueta}</p>
@@ -32,7 +32,7 @@ export default function ProjectPanel(props: FlowProps) {
                   )}
                 </div>
               ))}
-            </div>
+            </details>
           )}
           <Mission {...props} kind={closing.kind} />
         </>

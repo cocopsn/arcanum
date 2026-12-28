@@ -29,7 +29,7 @@ export const CSP_DIRECTIVES = [
   ["connect-src", ["'self'", "blob:", "data:", "https://*.supabase.co", "wss://*.supabase.co", "https://cdn.jsdelivr.net"]],
   // media-src does NOT fall back gracefully for the audiobook's silent data: WAV anchor (audio focus /
   // lock-screen controls): without data: it falls to default-src 'self' and the <audio> is blocked.
-  ["media-src", ["'self'", "data:", "blob:"]],
+  ["media-src", ["'self'", "data:", "blob:", "https://tssmjabfszndxwlpzngv.supabase.co/storage/v1/object/sign/arcanum-forge-media/"]],
   ["frame-src", [...FRAME_ORIGINS]],
   ["manifest-src", ["'self'"]],
 ];

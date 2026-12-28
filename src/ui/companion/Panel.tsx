@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as KeyboardEventReact } from "react";
 import type { Esquina, EventoUi } from "@/lib/companion/estado-ui";
 import { useLayoutMode } from "@/ui/layout-mode";
+import { FullscreenButton, usePanelFullscreen } from "@/ui/FullscreenButton";
 import { avisoCarga } from "./aviso-carga";
 import { useTrampaCompanero } from "./foco";
 import { IconoAviso, IconoMenu, IconoNueva, IconoVacio } from "./iconos";
@@ -48,6 +49,7 @@ export function Panel({
   conversacion?: ConversacionDeps;
 }) {
   const hoja = useHoja();
+  const screen = usePanelFullscreen();
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<Menu>("cerrado");
@@ -112,6 +114,7 @@ export function Panel({
     if (!a) return;
     if (a.t === "cerrarMenu") setMenu("cerrado");
     else if (a.t === "volver") setPantalla("conversacion");
+    else if (screen.expanded) { e.preventDefault(); screen.toggle(); }
     else despachar(a);
   }
 
@@ -132,6 +135,7 @@ export function Panel({
         tabIndex={-1}
         className={hoja ? "cmp-panel cmp-hoja" : "cmp-panel cmp-flotante"}
         data-cmp-esquina={esquina}
+        data-expanded={screen.expanded}
         onKeyDown={alTeclear}
       >
         {hoja && <span className="cmp-asa" aria-hidden="true" />}
@@ -139,7 +143,7 @@ export function Panel({
           <div className="cmp-encabezado">
             <div className="cmp-encabezado-texto">
               <h2 id="cmp-titulo" className="cmp-titulo">
-                Nueva conversación
+                Compañero
               </h2>
               <p className="cmp-subtitulo">¿En qué te ayudo?</p>
             </div>
@@ -150,10 +154,12 @@ export function Panel({
               onClick={() => {
                 setMenu("cerrado");
                 setPantalla("conversacion");
+                conversacion?.nueva?.();
               }}
             >
               <IconoNueva />
             </button>
+            <FullscreenButton screen={screen} className="cmp-boton-redondo" />
             <button
               type="button"
               className="cmp-boton-redondo"
@@ -164,6 +170,7 @@ export function Panel({
             >
               <IconoMenu />
             </button>
+            {screen.expanded && <button type="button" className="cmp-boton-redondo" aria-label="Cerrar compañero" onClick={() => despachar({ t: "escape" })}>×</button>}
             {menu === "abierto" && (
               <div className="cmp-menu">
                 <button type="button" className="cmp-menu-item" onClick={() => despachar({ t: "ocultar" })}>
@@ -207,7 +214,7 @@ export function Panel({
               </div>
             )}
             {pantalla === "conversacion" && conversacion ? (
-              <Conversacion deps={conversacion} />
+              <Conversacion key={conversacion.conversacionId} deps={conversacion} />
             ) : (
               <div className="cmp-vacio">
                 <IconoVacio />

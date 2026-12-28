@@ -2,13 +2,30 @@
 
 import { useState } from "react";
 import { useArcanum } from "@/app/providers";
+import type { EvaluationRM } from "@/core/read-model";
 import { useActions } from "@/ui/use-actions";
 import { readableAccent } from "@/lib/accent";
+import { audio } from "@/lib/audio";
+import { RetroEvaluation, type RetroResult } from "@/ui/subject/RetroEvaluation";
+
+// The numeric estimate describes the log, never a pass/fail grade for a written defense.
+function moduleReview(r: Omit<EvaluationRM, "moduleId" | "ts">): RetroResult {
+  return {
+    passed: null,
+    score: r.score,
+    summary: r.summary,
+    feedback: r.gaps.join(" · "),
+    questions: r.challenge ? [r.challenge] : [],
+    source: r.source,
+    provider: r.provider,
+  };
+}
 
 export function EvaluationPanel({ moduleId, accent }: { moduleId: string; accent: string }) {
   const evalRM = useArcanum((s) => s.readModel.evaluations.find((e) => e.moduleId === moduleId) ?? null);
   const { evaluateModule } = useActions();
   const [busy, setBusy] = useState(false);
+  const [retroQuestion, setRetroQuestion] = useState<string | null>(null);
 
   async function run() {
     setBusy(true);
@@ -20,6 +37,7 @@ export function EvaluationPanel({ moduleId, accent }: { moduleId: string; accent
   }
 
   return (
+    <>
     <div aria-busy={busy}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-xs uppercase tracking-[0.22em] text-text-faint">Evaluación adversarial</h3>
@@ -32,6 +50,23 @@ export function EvaluationPanel({ moduleId, accent }: { moduleId: string; accent
           {busy ? "Evaluando…" : evalRM ? "Re-evaluar" : "Evaluar dominio"}
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          audio.unlock();
+          setRetroQuestion(evalRM?.challenge?.trim() || "¿Cómo funciona esta celda? Explica qué afirmas, por qué se sostiene y qué condición lo rompería.");
+        }}
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--r-sm)] border px-4 text-[12px] uppercase tracking-[0.14em] transition hover:brightness-125"
+        style={{
+          borderColor: "color-mix(in srgb, " + accent + " 45%, var(--line))",
+          color: readableAccent(accent),
+          background: "color-mix(in srgb, " + accent + " 12%, var(--surface-raised))",
+        }}
+      >
+        <span aria-hidden>▶</span>
+        {evalRM ? "Abrir sala retro" : "Evaluar en sala retro"}
+      </button>
 
       {/* live region mounted UNCONDITIONALLY so the verdict is announced on arrival */}
       <div role="status" aria-live="polite">
@@ -88,5 +123,22 @@ export function EvaluationPanel({ moduleId, accent }: { moduleId: string; accent
       )}
       </div>
     </div>
+    {retroQuestion && (
+      <RetroEvaluation
+        moduleId={moduleId}
+        title="Evaluación de dominio"
+        accent={accent}
+        question={retroQuestion}
+        initialResult={evalRM ? moduleReview(evalRM) : null}
+        intro="Soy Asuka. Explícame el mecanismo, defiende tu razonamiento y señala su límite."
+        onClose={() => setRetroQuestion(null)}
+        onSubmit={async (answer) => {
+          const r = await evaluateModule(moduleId, { question: retroQuestion, answer });
+          if (!r) throw new Error("Módulo no disponible");
+          return moduleReview(r);
+        }}
+      />
+    )}
+    </>
   );
 }

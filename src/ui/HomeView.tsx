@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import { AnimatePresence } from "framer-motion";
 import { useArcanum, useArcanumStore } from "@/app/providers";
 import { useActions } from "@/ui/use-actions";
@@ -40,6 +41,7 @@ import { AgendaSheet } from "@/ui/AgendaSheet";
 import { InstallCoachMark } from "@/ui/InstallCoachMark";
 import { AudioConfig } from "@/ui/AudioConfig";
 import { themeForGoal, worldVars } from "@/lib/subject-themes";
+import { worldArt } from "@/lib/art";
 import { readableAccent } from "@/lib/accent";
 import { audio } from "@/lib/audio";
 import { useLayoutMode } from "@/ui/layout-mode";
@@ -348,6 +350,7 @@ function WorldPortals({ readModel, onOpen, grid = false }: { readModel: ReadMode
       {order.map((id, i) => {
           const goal = goalById.get(id)!;
           const theme = themeForGoal(goal.title);
+          const art = worldArt(theme.slug);
           const mods = readModel.modules.filter((m) => m.goalId === goal.id && !m.archived);
           const mastered = mods.filter((m) => isMastered(m)).length;
           const available = mods.filter((m) => nodeStatus(m, readModel.edges, byId) === "available").length;
@@ -368,6 +371,11 @@ function WorldPortals({ readModel, onOpen, grid = false }: { readModel: ReadMode
               }
             >
               <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 130% at 100% 0%, var(--world-glow), transparent 55%)", opacity: 0.38 }} />
+              {art && (
+                <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[58%]">
+                  <Image fill sizes="(max-width: 640px) 60vw, 24vw" src={art} alt="" className="world-portal-art object-cover" />
+                </div>
+              )}
               <div className="relative flex items-center gap-3">
                 <span
                   aria-hidden

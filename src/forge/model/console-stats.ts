@@ -26,7 +26,8 @@ export function forgeCellState(m: ModuleRM | undefined, readModel: ReadModel, by
   const code = forgeCodeForCellId(m.id);
   if (code && isDiagnosticCode(code)) {
     // a diagnostic is observed, never «mastered» (§8.6): ✓ never appears on a D cell
-    if (s === "completed" || s === "started") return "observado";
+    if (readModel.evidence.some((e) => e.moduleId === m.id && e.type === "diagnostico" && e.phase === "veredicto" && e.source === "ai")) return "observado";
+    if (s === "completed" || s === "started") return "en-curso";
     return s === "sealed" ? "sellado" : "disponible";
   }
   // an approved verdict dominates even while the status is still «started» (module.started never closes it)

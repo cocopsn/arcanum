@@ -3,7 +3,7 @@
 // (turnos.ts), así una respuesta que llega tras cancelar no pinta ni se guarda (CA-39). El guardado pasa por el almacén
 // (db.ts), nunca por el log. Las dependencias llegan por props para poder probar sin montar todo el CompanionRoot.
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mensaje } from "./Mensaje";
 import { Compositor } from "./Compositor";
 import { TarjetaPasos, type PasoEjecutado } from "./TarjetaPasos";
@@ -17,6 +17,7 @@ import type { Clasificacion } from "@/lib/companion/transporte";
 export interface ConversacionDeps {
   /** id de la conversación abierta */
   conversacionId: string;
+  nueva?: () => void;
   almacen: AlmacenCompanero;
   /** arma la entrada a partir del texto y el pedido (sensor + ubicación + conversación) */
   armarEntrada: (texto: string, pedido: Pedido, fase: Fase) => EntradaSolicitud;
@@ -67,6 +68,23 @@ export function Conversacion({ deps }: { deps: ConversacionDeps }) {
   const [enCurso, setEnCurso] = useState(false);
   const reqIdRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const lista = useRef<HTMLDivElement>(null);
+  const seguir = useRef(true);
+  const { almacen, conversacionId } = deps;
+  useEffect(() => {
+    let activo = true;
+    void almacen.mensajesDe(conversacionId).then(historia => {
+      if (activo) setMensajes(prev => prev.length ? prev : historia);
+    }).catch(() => {});
+    return () => {
+      activo = false;
+      reqIdRef.current = null;
+      abortRef.current?.abort();
+    };
+  }, [almacen, conversacionId]);
+  useEffect(() => {
+    if (seguir.current && lista.current) lista.current.scrollTop = lista.current.scrollHeight;
+  }, [mensajes, enCurso]);
   const nuevoId = deps.nuevoId ?? idPorOmision;
   const ahora = deps.ahora ?? Date.now;
 
@@ -76,6 +94,8 @@ export function Conversacion({ deps }: { deps: ConversacionDeps }) {
   };
 
   const enviar = async (texto: string, pedido: Pedido) => {
+    if (reqIdRef.current) return;
+    seguir.current = true;
     const reqId = nuevoId();
     reqIdRef.current = reqId;
     const ac = new AbortController();
@@ -84,23 +104,28 @@ export function Conversacion({ deps }: { deps: ConversacionDeps }) {
     setPasos([{ etiqueta: "Buscando en tus materiales" }]);
 
     // turno del aprendiz
-    await guardar(turno(nuevoId(), deps.conversacionId, mensajes.length, "aprendiz", texto, ahora()));
-
-    const entrada = deps.armarEntrada(texto, pedido, fase);
+    const base = deps.armarEntrada(texto, pedido, fase);
+    const entrada: EntradaSolicitud = {
+      ...base,
+      historial: mensajes.filter(m => m.estado === "ok").slice(-6).map(m => ({ rol: m.rol, texto: m.texto, estado: "ok" })),
+    };
+    await guardar({ ...turno(nuevoId(), deps.conversacionId, mensajes.length, "aprendiz", texto, ahora()), mundo: entrada.mundo });
+    if (ac.signal.aborted) return;
     let r: ResultadoConsulta;
     try {
       r = await deps.consultar(entrada, ac.signal);
     } catch {
-      setEnCurso(false);
+      if (reqIdRef.current === reqId) {
+        reqIdRef.current = null;
+        setEnCurso(false);
+        await guardar(aviso(nuevoId(), deps.conversacionId, mensajes.length + 1, "No pude responder. Inténtalo otra vez.", ahora()));
+      }
       return;
     }
 
     // CA-39: sólo se aplica si el reqId sigue siendo el vigente.
     const decision = aplicarResultado({ reqIdVigente: reqIdRef.current }, { reqId, valor: r });
-    if (!decision.aplicar) {
-      setEnCurso(false);
-      return;
-    }
+    if (!decision.aplicar) return;
 
     if (r.tipo === "respuesta" && r.clasificacion.tipo === "ok") {
       const data = r.clasificacion.data;
@@ -142,7 +167,15 @@ export function Conversacion({ deps }: { deps: ConversacionDeps }) {
 
   return (
     <div className="cmp-conversacion">
-      <div className="cmp-mensajes">
+      <div className="cmp-mensajes" ref={lista} role="log" aria-label="Conversación" onScroll={e => {
+        const el = e.currentTarget;
+        seguir.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      }}>
+        {!mensajes.length && <div className="cmp-vacio">
+          <p className="cmp-vacio-titulo">¿Por dónde empezamos?</p>
+          <button type="button" className="cmp-chip" onClick={() => void enviar("Explícame el tema con un ejemplo sencillo.", "explicar")}>Explícame con un ejemplo</button>
+          <button type="button" className="cmp-chip" onClick={() => void enviar("Hazme una pregunta para repasar.", "ejercicios")}>Quiero practicar</button>
+        </div>}
         {mensajes.map((m) => (
           <Mensaje key={m.id} mensaje={m} />
         ))}

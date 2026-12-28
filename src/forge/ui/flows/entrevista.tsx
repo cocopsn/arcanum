@@ -60,7 +60,7 @@ export default function InterviewConsole(props: FlowProps) {
               ))}
               <label className="block text-[13px]">
                 ¿A quién preguntas?
-                <select className="ml-2 min-h-11 border border-[var(--forge-control)] bg-transparent px-2" value={destinatario} onChange={(e) => setPersona(e.target.value)}>
+                <select className="mt-1 block min-h-11 w-full min-w-0 border border-[var(--forge-control)] bg-surface px-2" value={destinatario} onChange={(e) => setPersona(e.target.value)}>
                   {item.data.personas.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nombre} · {p.rol}

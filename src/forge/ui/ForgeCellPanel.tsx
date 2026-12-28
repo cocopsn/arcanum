@@ -12,6 +12,7 @@ import { forgeCodeForCellId } from "@/forge/ids";
 import { bankHasGiro, ensureForgeBank, ensureForgeBook, loadForgeBankItems, loadForgeBankRubrics, loadForgeRoute, type EnsureResult } from "@/forge/loaders";
 import { forgeCellProgress, hasForgeFlow } from "@/forge/model/cell-progress";
 import { ForgeEvaluations } from "@/forge/ui/ForgeEvaluations";
+import { ForgeMedia } from "@/forge/ui/ForgeMedia";
 import { forgeCellState } from "@/forge/model/console-stats";
 import { FLOWS } from "@/forge/ui/flows/registry";
 import { closingMount, type FlowProps } from "@/forge/ui/flow-contract";
@@ -185,13 +186,30 @@ export function ForgeCellPanel({ moduleId, onTutor, onCodigo }: { moduleId: stri
         </div>
       ) : progress ? (
         <div className="border border-[var(--forge-control)] p-3 text-[13px] text-text" data-forge-estado={progress.paso}>
-          <p className="forge-label text-[12px]">{dominada ? "✓ Dominada" : "No dominada"}</p>
+          <p className="forge-label text-[12px]">
+            {progress.paso === "observacion" ? (progress.falta.length ? "Diagnóstico" : "Observación recibida") : dominada ? "✓ Dominada" : "No dominada"}
+          </p>
           {dominada && <p>Ya se abrió: {progress.siguientes.join(" · ") || "era la última celda de su ruta"}.</p>}
-          {!dominada && flujo && <p>Lo siguiente: {progress.falta[0]}.</p>}
+          {flujo && progress.falta[0] && <p>Lo siguiente: {progress.falta[0]}.</p>}
+          {progress.paso === "reprobado" && flujo && (
+            <button
+              type="button"
+              className="forge-correction-link mt-2 min-h-11 w-full border border-[var(--forge-control)] px-3"
+              onClick={(e) => {
+                const panel = e.currentTarget.closest("[data-forge-cell-panel]");
+                const target = panel?.querySelector<HTMLElement>("[data-forge-correct], [data-forge-flow='mision'] form textarea");
+                target?.focus();
+                target?.scrollIntoView({ block: "center" });
+              }}
+            >
+              Ir a la corrección
+            </button>
+          )}
           {!dominada && !flujo && progress.falta.map((f) => <p key={f}>{f}.</p>)}
         </div>
       ) : null}
 
+      {!sealed && <ForgeMedia key={code} mediaKey={code} level="lección" />}
       {/* the cell's flow (§5.2, §9.5), right here: never on a sealed cell (fail-closed fog-of-war) */}
       {bankNote && <p className="text-[12px] text-text-muted">{bankNote}</p>}
       {flujo && cell && route && route !== "cargando" && (

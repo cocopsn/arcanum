@@ -4,15 +4,18 @@
 // (worldVars + data-world="forge") and, while mounted, marks <body> so the layers painted outside it (reward overlay,
 // ascension ceremony) inherit the monochrome too (§14.2). Every figure comes from the read model (forgeConsoleStats).
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useArcanum } from "@/app/providers";
 import { useLayoutMode } from "@/ui/layout-mode";
 import { TopicDetailSheet } from "@/ui/subject/TopicDetailSheet";
 import { SUBJECT_THEMES, worldVars } from "@/lib/subject-themes";
+import { forgeRouteArt } from "@/lib/art";
 import { FORGE_FAMILIES, FORGE_SPINE } from "@/lib/spines-forge";
 import { FORGE_DISCLAIMER } from "@/forge/disclaimer";
 import { forgeConsoleStats } from "@/forge/model/console-stats";
 import { ForgeAtmosphere } from "@/forge/ui/atmosphere";
 import { ForgeRouteMap } from "@/forge/ui/ForgeRouteMap";
+import { ForgeMedia } from "@/forge/ui/ForgeMedia";
 import { Glyph } from "@/forge/ui/glyphs";
 import { AtlasEntry, AtlasPanel, useAtlasManifest } from "@/forge/ui/atlas/AtlasPanel";
 
@@ -65,6 +68,7 @@ export function ForgeWorld({ initialCellId = null, onClose }: { initialCellId?: 
   const path = FORGE_SPINE.paths.find((p) => p.slug === slug) ?? FORGE_SPINE.paths[0]!;
   const famPaths = FORGE_FAMILIES.find((f) => f.family === family)?.paths ?? [];
   const route = stats.porRuta[path.slug] ?? { dominadas: 0, total: 0 };
+  const routeArt = forgeRouteArt(path.slug);
 
   return (
     <div
@@ -172,10 +176,26 @@ export function ForgeWorld({ initialCellId = null, onClose }: { initialCellId?: 
               {path.name}
             </h2>
             <span className="forge-label tnum text-[11px] text-text-muted">
-              {route.dominadas} de {route.total} dominadas
+              {path.slug === "diagnostico"
+                ? `${stats.diagnosticoObservadas} de ${route.total} observadas`
+                : `${route.dominadas} de ${route.total} dominadas`}
             </span>
           </div>
           <p className="mt-1 text-[12px] leading-snug text-text-muted">{path.description}</p>
+          {routeArt && (
+            <div className="relative mt-3 h-24 overflow-hidden border border-[rgba(255,255,255,0.08)] sm:h-28" aria-hidden="true">
+              <Image
+                fill
+                sizes="(max-width: 1024px) 100vw, 960px"
+                src={routeArt}
+                alt=""
+                data-forge-route-art={path.slug}
+                className="forge-route-art object-cover opacity-70"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(30,33,36,0.96)] via-[rgba(30,33,36,0.2)] to-transparent" />
+            </div>
+          )}
+          {!cellId && <ForgeMedia key={path.slug} mediaKey={path.slug} level="módulo" />}
           <p className="forge-label mt-3 flex items-center gap-1.5 text-[10px] text-text-muted">
             <span aria-hidden="true" className="inline-block h-px w-5 bg-[var(--forge-text)]" /> secuencia · el único vínculo que bloquea
           </p>

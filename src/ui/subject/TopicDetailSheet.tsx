@@ -22,13 +22,15 @@ import { getBookForModule, type BookRow } from "@/lib/book-store";
 import { audio } from "@/lib/audio";
 import { EvaluationPanel } from "@/ui/subject/EvaluationPanel";
 import { TutorSheet } from "@/ui/subject/TutorSheet";
+import { FullscreenButton, usePanelFullscreen } from "@/ui/FullscreenButton";
+import { AsukaTutor } from "@/ui/subject/AsukaTutor";
 import { nodeStatus, prereqsOf, isMastered, crossPathEcho } from "@/core/roadmap";
 import { NATURE_STANCE } from "@/lib/gate";
 import { contentForModule } from "@/lib/subject-content";
 import { saveResume } from "@/lib/resume";
 import { modesFor, defaultMode, type DurationMode } from "@/lib/learning-modes";
 import dynamic from "next/dynamic";
-import { isForgeCellId } from "@/forge/ids";
+import { forgeCodeForCellId, isDiagnosticCode, isForgeCellId } from "@/forge/ids";
 
 // lazy: none of the Forge expediente lands in the page chunk (design §6.4)
 const ForgeCellPanel = dynamic(() => import("@/forge/ui/ForgeCellPanel").then((m) => m.ForgeCellPanel), {
@@ -80,6 +82,7 @@ export function TopicDetailSheet({
     };
   }, [moduleId]);
   const panelRef = useRef<HTMLDivElement>(null);
+  const screen = usePanelFullscreen();
   const completing = useRef(false); // one-shot latch for "Cerrar tópico" (+150 XP) — see F1 below
   const desktop = useLayoutMode().mode === "desktop";
 
@@ -126,7 +129,7 @@ export function TopicDetailSheet({
         <BlankChallenge goalId={goalId} moduleId={mod.id} title={mod.title} />
         {/* A mission cell closes ONLY via its interrogation (kind:'mission' → isMastered requires
             gatePassed). Hide the manual complete button there so it can't read as a way out. */}
-        {showComplete && mod.status === "started" && mod.kind !== "mission" && (
+        {showComplete && mod.status === "started" && mod.kind !== "mission" && !content?.gate && (
           <button
             onClick={() => {
               // synchronous latch — the button only disappears after the post-fold re-render, and a
@@ -151,7 +154,10 @@ export function TopicDetailSheet({
       style={{ background: "var(--overlay-scrim)" }}
       onClick={onClose}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        e.stopPropagation();
+        if (screen.expanded) screen.toggle();
+        else onClose();
       }}
     >
       <div
@@ -159,23 +165,28 @@ export function TopicDetailSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="topic-title"
+        data-topic-expanded={screen.expanded}
         tabIndex={-1}
         className={
           // áreas seguras (design poblar §7.2): var(--safe-*) y no env(), para que la matriz de bordes simule el teléfono
-          desktop
+          screen.expanded
+            ? "topic-expanded scroll-touch flex h-full w-full flex-col overflow-y-auto bg-surface-raised pb-safe-lg outline-none"
+            : desktop
             ? // DESKTOP — a right-docked side panel (full height), not a bottom sheet that wastes the width
               "scroll-touch flex h-full w-full max-w-[440px] flex-col overflow-y-auto border-l border-line bg-surface-raised px-safe-lg pb-safe-lg pt-safe shadow-aura outline-none"
             : "scroll-touch flex max-h-[calc(100dvh-var(--safe-top)-12px)] w-full max-w-md flex-col overflow-y-auto rounded-t-[var(--r-lg)] border border-line bg-surface-raised px-safe pb-safe-lg pt-6 outline-none sm:rounded-[var(--r-lg)]"
         }
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="topic-heading flex shrink-0 items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 id="topic-title" title={mod.title} className="font-serif text-xl leading-tight text-text">
               {mod.title}
             </h2>
             <div className="mt-1 text-[11px] uppercase tracking-[0.16em] text-text-muted">
-              {forge ? (
+              {forge && isDiagnosticCode(forgeCodeForCellId(moduleId) ?? "") ? (
+                <>Diagnóstico · sin compuerta</>
+              ) : forge ? (
                 mod.gatePassed ? (
                   <>
                     {STATUS_LABEL.completed} · dominada · retención <span className="tnum">{Math.round(retrievability * 100)}%</span>
@@ -190,9 +201,10 @@ export function TopicDetailSheet({
               )}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="tap shrink-0 text-2xl leading-none text-text-faint transition hover:text-text">
-            ×
-          </button>
+          <div className="flex shrink-0 items-center">
+            <FullscreenButton screen={screen} className="tap grid place-items-center rounded-lg text-text-muted hover:bg-surface hover:text-text" />
+            <button onClick={onClose} aria-label="Cerrar" className="tap text-2xl leading-none text-text-faint transition hover:text-text">×</button>
+          </div>
         </div>
 
         {/* ── Engineering Forge: the cell's expediente and flow from its route fiche (lazy; design §14.5) ── */}
@@ -201,6 +213,14 @@ export function TopicDetailSheet({
             <ForgeCellPanel moduleId={moduleId} onTutor={() => setTutorOpen(true)} onCodigo={setForgeCodigo} />
             {!sealed && (
               <>
+                <AsukaTutor
+                  moduleId={moduleId}
+                  accent={accent}
+                  showProgress={false}
+                  askLabel="Preguntar al tutor"
+                  onOpenTutor={() => setTutorOpen(true)}
+                  message="Puedo revisar tu borrador, tus notas y tu última entrega. Pídeme retro para detectar qué falta justificar."
+                />
                 {((content && content.sourceUrls.length > 0) || forgeCodigo) && (
                   <details className="mt-3 border border-line p-3" data-forge-apoyo="">
                     <summary className="min-h-11 cursor-pointer text-[13px] text-text">Apoyo opcional</summary>
@@ -228,9 +248,6 @@ export function TopicDetailSheet({
                   </details>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-x-5">
-                  <button onClick={() => setTutorOpen(true)} className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-text">
-                    Preguntar al tutor
-                  </button>
                   <button onClick={() => setNotesOpen(true)} className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-text-muted">
                     Notas · {noteCount}
                   </button>
@@ -239,6 +256,8 @@ export function TopicDetailSheet({
             )}
           </>
         )}
+
+        {!forge && !sealed && <AsukaTutor moduleId={moduleId} accent={accent} onOpenTutor={() => setTutorOpen(true)} />}
 
         {forge ? null : (
           <>

@@ -249,3 +249,42 @@ export function useBookSpeech(
     goTo,
   };
 }
+
+/** Speak one short line outside the audiobook (tutor feedback, verdicts). Uses the device's
+ *  installed voices only: offline, free, no keys. Safe no-op without Web Speech. */
+export function speakOnce(
+  text: string,
+  opts: { voiceURI?: string | null; rate?: number; pitch?: number; onEnd?: () => void } = {},
+): boolean {
+  if (!speechSupported() || !text.trim()) return false;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const voices = synth.getVoices().map(toInfo);
+    const voice = pickVoice(voices, opts.voiceURI ?? null);
+    const u = new SpeechSynthesisUtterance(text.trim());
+    if (voice) {
+      const real = synth.getVoices().find((v) => v.voiceURI === voice.voiceURI);
+      if (real) u.voice = real;
+      u.lang = voice.lang;
+    } else {
+      u.lang = "es-MX";
+    }
+    u.rate = Math.max(0.75, Math.min(1.6, opts.rate ?? 1.02));
+    u.pitch = Math.max(0.6, Math.min(1.4, opts.pitch ?? 0.9));
+    if (opts.onEnd) u.onend = () => opts.onEnd?.();
+    synth.speak(u);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function stopSpeaking(): void {
+  if (!speechSupported()) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    /* no-op */
+  }
+}
